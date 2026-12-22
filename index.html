@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لعبة رسم UML</title>
+<meta name="claude:search" content="An Arabic hands-on game for learning UML sequence, activity, state and class diagrams from a blank page. Add actors, objects, states and classes, place arrows, frames, relations and labels, and pick any level in any diagram type. Each drawing gets a score, progress is saved on the device, a final analysis lists drawings to redo with study notes, and buttons explain a mistake, solve the current step or reveal the full solution. A question box asks Claude about the current step.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ea,#17171b);--paper:light-dark(#fffdf6,#202026);--line:light-dark(#d9e3ee,#2c3340);--ink:light-dark(#1d1d22,#eceae4);--mut:light-dark(#5e5c58,#a9a7a1);--pen:light-dark(#b23a22,#ff7a5c);--penbg:light-dark(#fbe6df,#3a1f19);--ok:light-dark(#1f7a4a,#6fd39c);--okbg:light-dark(#e2f4ea,#16301f);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fbe3e1,#3a1716);--gold:light-dark(#c98a00,#ffc24a);--obj:light-dark(#eceaff,#2b2840);--objst:light-dark(#5b4fc4,#a69dff);--new:light-dark(#eef9f1,#18291e);--newst:light-dark(#cfeedd,#24452f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lalezar,Rubik,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:10px 14px}
+button:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.help{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:8px}.help button{font-size:13.5px;padding:10px 6px}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--pen);color:#fff;padding:22px 16px 70px}
+.top div{max-width:620px;margin:auto}
+.top h1{font-size:clamp(34px,8vw,50px)}
+.top p{margin:6px 0 0;opacity:.92}
+.wrap{max-width:620px;margin:-52px auto 0;padding:0 12px 28px}
+.card{background:var(--paper);border-radius:20px;padding:16px;box-shadow:0 10px 30px rgb(0 0 0/.12)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:500;border-radius:12px;padding:6px 10px;border:1.5px solid var(--line)}
+.hp{color:var(--bad);letter-spacing:2px}.fl{color:var(--gold)}
+.q{border:2px solid var(--ink);border-radius:14px;padding:12px 14px;margin:12px 0 4px;font-size:17px;direction:ltr;text-align:left;font-weight:500}
+.lab{font-weight:700;margin:14px 0 6px;display:flex;gap:8px;align-items:center}
+.lab i{font-style:normal;background:var(--pen);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;font-size:13px}
+.lab span{font-weight:400;color:var(--mut);font-size:14px}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;font-size:13px;line-height:1.2}
+.tool svg{width:44px;height:22px}
+.on{border-color:var(--pen)!important;background:var(--penbg)!important;color:var(--pen);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{direction:ltr;font-size:14px;padding:8px 12px}
+.dg{border:1.5px solid var(--line);border-radius:14px;padding:6px;background-image:repeating-linear-gradient(to bottom,transparent 0 23px,var(--line) 23px 24px)}
+.dg svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.dg svg,.dg svg text,.tool svg text{direction:ltr;unicode-bidi:isolate}
+.hint{font-size:14px;color:var(--pen);margin:6px 0 0;font-weight:500}
+.fb{border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:500}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.no{background:var(--badbg);color:var(--bad)}
+.fb ul{margin:4px 0 0;padding-inline-start:18px}
+.main{width:100%;background:var(--pen);color:#fff;border:0;font-weight:700;margin:10px 0 4px}
+.err{color:var(--bad);font-size:13px;min-height:1em;margin:2px 0}
+.lv{display:flex;justify-content:space-between;align-items:center;width:100%;margin:8px 0;text-align:right}
+.lv small{color:var(--mut);display:block;font-size:13px}
+.stars{color:var(--gold);font-size:20px;letter-spacing:2px}
+.big{text-align:center;padding:10px 0}.big .stars{font-size:38px}
+.sub{color:var(--mut);font-size:14px;margin:12px 0 2px}
+.ts{font:12px Rubik,sans-serif;fill:var(--ink)}.cm{font:10.5px Rubik,sans-serif;fill:var(--ink)}.cmp{font:500 10.5px Rubik,sans-serif;fill:var(--pen)}.cnm{font:700 12px Rubik,sans-serif;fill:var(--ink)}.cab{font:italic 700 12px Rubik,sans-serif;fill:var(--ink)}.cr{font:700 10.5px Rubik,sans-serif;fill:var(--ink)}.cmu{font:700 10.5px Rubik,sans-serif;fill:var(--pen)}.tb{font:500 12px Rubik,sans-serif;fill:var(--ink)}.tg{font:500 12px Rubik,sans-serif;fill:var(--pen)}
+.hz{fill:transparent;cursor:pointer}
+@keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:none;opacity:1}}.pop{animation:pop .25s ease-out}
+</style>
+<header class="top"><div><button id="inst" hidden style="float:left;background:#fff;color:var(--pen);border:0;font-weight:700;font-size:14px"></button><h1>لعبة رسم UML</h1><p>اقرئي الجملة، اختاري الأداة، اضغطي على الرسمة، واكتبي. أنتِ اللي ترسمين.</p></div></header>
+<main class="wrap"><section class="card" id="app" aria-live="polite"></section></main>
+
+<style>
+.ask{max-width:620px;margin:0 auto;padding:0 12px 24px}
+.ask .card{padding:14px 16px}
+.ask h2{font-size:26px;margin:0 0 4px}
+.ask textarea{width:100%;min-height:80px;font:16px/1.5 Rubik,sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.ask textarea:focus{outline:3px solid var(--pen);outline-offset:1px}
+.qa{display:grid;gap:8px;margin-top:10px}
+.qa div{border-radius:12px;padding:10px 12px;white-space:pre-wrap;line-height:1.7}
+.qa .me{background:var(--penbg)}.qa .ai{background:var(--okbg)}
+</style>
+<section class="ask" id="askbox" hidden><div class="card">
+<h2>عندك سؤال؟</h2>
+<p class="sub" style="margin:0 0 8px">اسألي عن أي شي في الخطوة اللي أنتِ فيها أو عن التصحيح اللي طلع لك، والجواب يعرف وين وصلتي.</p>
+<div class="qa" id="qa"></div>
+<textarea id="qt" placeholder="مثلًا: ليش هذا سهم رد مو سهم طلب؟"></textarea>
+<div class="err" id="qer"></div>
+<div style="display:flex;gap:8px"><button class="main" id="qs" style="margin:4px 0">اسألي</button><button id="qc" style="margin:4px 0">مسح المحادثة</button></div>
+</div></section>
+<style>
+.cheat{max-width:620px;margin:0 auto;padding:0 12px 40px}
+.cheat h2{font-size:28px;margin:8px 0 10px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;background:var(--paper);border-radius:12px;padding:10px 12px;border:1.5px solid var(--line)}
+.row b{direction:ltr;text-align:left;font-weight:500;color:var(--pen)}
+.cheat p{color:var(--mut);font-size:14px}
+</style>
+<section class="cheat">
+<h2>ورقة الغش السريعة</h2>
+<div class="rows" id="rows"></div>
+<p>القاعدة الذهبية: كل طلب سهم متصل، وكل رد سهم متقطع. كل Fork يتقفل بـ Join، وفروع الـ ◇ تجتمع بخط أسود (طريقة الدكتورة). والشرط يتكتب على السهم بين [ ] مو داخل صندوق.</p>
+</section>
+
+<script>
+{
+const cheat=[["each / every / for all","loop (Sequence)"],["if … otherwise / two types","alt (Sequence) أو ◇ (Activity)"],["may / some","opt (Sequence)"],["replies / returns / refuses","سهم رد متقطع"],["at the same time / while","▬ Fork ثم ▬ Join"],["both are done","▬ Join"],["two perspectives: X and Y","حارات بعمودين"],["mode / state","حالة (State diagram)"],["press / turn on","حدث turnOn() على السهم"],["above / less / time","شرط [ ] على السهم"],["anytime / malfunction","سهم من حدود الحالة الكبيرة"],["types / categorized / either","وراثة ▷ (Class)"],["contains / consists of","تكوين ◆ (Class)"],["register + يعيش لحاله","تجميع ◇ (Class)"],["at least one / INF / optional","1..* / 0..* / 0..1"],["Then (بعد تكرار)","برا الـ loop"],["Regardless of …","برا إطار الـ alt"]];
+document.getElementById('rows').innerHTML=cheat.map(r=>'<div class="row"><b>'+r[0]+'</b><span>'+r[1]+'</span></div>').join('');
+
+const defs='<defs><marker id="F" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" style="fill:var(--ink)"/></marker><marker id="O" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8" fill="none" stroke-width="1.3" style="stroke:var(--ink)"/></marker><marker id="PF" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" style="fill:var(--pen)"/></marker><marker id="PO" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8" fill="none" stroke-width="1.3" style="stroke:var(--pen)"/></marker></defs>';
+const FC={alt:['#7F77DD','#EEEDFE','#3C3489'],loop:['#1D9E75','#E1F5EE','#085041'],opt:['#D85A30','#FAECE7','#712B13']};
+const heads=(ps,H)=>ps.map(p=>'<g data-dp="'+p.k+'">'+(p.a?'<g style="stroke:var(--ink)" fill="none" stroke-width="1.4"><circle cx="'+p.x+'" cy="14" r="7"/><line x1="'+p.x+'" y1="21" x2="'+p.x+'" y2="38"/><line x1="'+(p.x-10)+'" y1="27" x2="'+(p.x+10)+'" y2="27"/><line x1="'+p.x+'" y1="38" x2="'+(p.x-8)+'" y2="50"/><line x1="'+p.x+'" y1="38" x2="'+(p.x+8)+'" y2="50"/></g><text class="ts" x="'+p.x+'" y="66" text-anchor="middle">'+p.n+'</text>':'<rect x="'+(p.x-p.w/2)+'" y="30" width="'+p.w+'" height="30" rx="4" style="fill:var(--obj);stroke:var(--objst)"/><text class="tb" x="'+p.x+'" y="50" text-anchor="middle">'+p.n+'</text>')+'<rect x="'+(p.x-(p.w||64)/2)+'" y="0" width="'+(p.w||64)+'" height="72" fill="transparent"/></g><line x1="'+p.x+'" y1="'+(p.a?72:62)+'" x2="'+p.x+'" y2="'+H+'" stroke-dasharray="4 4" style="stroke:var(--mut)"/>').join('');
+const m=(a,b,y,l,r,pen)=>{const d=b>a?1:-1,c=pen?'var(--pen)':'var(--ink)';return '<line x1="'+(a+5*d)+'" y1="'+y+'" x2="'+(b-5*d)+'" y2="'+y+'" stroke-width="1.6"'+(r?' stroke-dasharray="5 4"':'')+' marker-end="url(#'+(pen?'P':'')+(r?'O':'F')+')" style="stroke:'+c+'"/><text class="'+(pen?'tg':'ts')+'" x="'+((a+b)/2)+'" y="'+(y-6)+'" text-anchor="middle">'+l+'</text>'};
+const fr=(op,g,x1,x2,y1,y2,pen)=>{const c=FC[op],w=op.length*8+14;return '<g'+(pen?' opacity=".6" stroke-dasharray="3 3"':'')+'><rect x="'+x1+'" y="'+y1+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'" fill="none" stroke="'+c[0]+'" stroke-width="1.4"/><path d="M'+x1+' '+y1+' h'+w+' v12 l-7 8 h-'+(w-7)+' z" fill="'+c[1]+'" stroke="'+c[0]+'"/></g><text x="'+(x1+5)+'" y="'+(y1+15)+'" style="font:700 12px Rubik;fill:'+c[2]+'">'+op+'</text><text class="tg" x="'+(x1+w+6)+'" y="'+(y1+15)+'">'+g+'</text>'};
+const sp=(x1,x2,y,g)=>'<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="#7F77DD" stroke-dasharray="6 4"/><text class="tg" x="'+(x1+6)+'" y="'+(y+15)+'">'+g+'</text>';
+const selfD=(x,y,t,pen)=>'<path d="M'+(x+4)+' '+y+' h26 v16 h-22" fill="none" stroke-width="1.5" marker-end="url(#'+(pen?'PF':'F')+')" style="stroke:'+(pen?'var(--pen)':'var(--ink)')+'"/><text class="'+(pen?'tg':'ts')+'" x="'+(x+34)+'" y="'+(y+12)+'">'+t+'</text>';
+const sg=(x,y,w,t)=>'<path class="sg" d="M'+(x-w/2)+' '+(y-15)+' H'+(x+w/2)+' V'+(y+15)+' H'+(x-w/2)+' L'+(x-w/2+12)+' '+y+' z" style="fill:var(--paper);stroke:var(--ink)" stroke-width="1.3"/><text class="ts" x="'+(x+5)+'" y="'+(y+4)+'" text-anchor="middle">'+t+'</text>';
+const ar=d=>'<path d="'+d+'" fill="none" stroke-width="1.4" marker-end="url(#O)" style="stroke:var(--ink)"/>';
+const bx=(x,y,w,t)=>'<rect x="'+(x-w/2)+'" y="'+(y-15)+'" width="'+w+'" height="30" rx="12" style="fill:var(--paper);stroke:var(--ink)" stroke-width="1.3"/><text class="ts" x="'+x+'" y="'+(y+4)+'" text-anchor="middle">'+t+'</text>';
+const di=(x,y)=>'<path d="M'+x+' '+(y-12)+' L'+(x+12)+' '+y+' L'+x+' '+(y+12)+' L'+(x-12)+' '+y+' z" style="fill:var(--paper);stroke:var(--ink)" stroke-width="1.4"/>';
+const br=(x1,x2,y)=>'<rect x="'+x1+'" y="'+(y-3)+'" width="'+(x2-x1)+'" height="6" rx="2" style="fill:var(--ink)"/>';
+const st=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="8" style="fill:var(--ink)"/>';
+const en=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="10" stroke-width="1.5" style="fill:var(--paper);stroke:var(--ink)"/><circle cx="'+x+'" cy="'+y+'" r="6" style="fill:var(--ink)"/>';
+const gd=(x,y,t)=>'<text class="tg" x="'+x+'" y="'+y+'">'+t+'</text>';
+const lanesD=(H,ln)=>'<rect x="1" y="1" width="358" height="'+(H-2)+'" fill="none" style="stroke:var(--mut)"/>'+ln.slice(1).map(l=>'<line x1="'+l.x0+'" y1="1" x2="'+l.x0+'" y2="'+(H-1)+'" style="stroke:var(--mut)"/>').join('')+'<line x1="1" y1="28" x2="359" y2="28" style="stroke:var(--mut)"/>'+ln.map(l=>'<text class="tb" x="'+((l.x0+l.x1)/2)+'" y="19" text-anchor="middle">'+l.n+'</text>').join('');
+
+/* step builders */
+const M=(q,f,to,y,ok,o,h)=>({q,t:'msg',f,to,y,ok,o:[ok,...o],h});
+const R=(q,f,to,y,ok,o,h)=>({q,t:'ret',f,to,y,ok,o:[ok,...o],h});
+const FR=(t,q,ok,o,y1,id,rq,h,dp)=>({q,t,ok,o:[ok,...o],y1,id,rq,h,dp:dp||0});
+const EL=(q,ok,o,y,id,h)=>({q,t:'else',ok,o:[ok,...o],y,id,h});
+const CL=(q,id,y2,h)=>({q,t:'close',id,y2,h});
+const N=(q,t,lane,d,h,ok,o)=>({q,t,lane,d,h,ok,o:ok?[ok,...o]:null});
+const NONE=(q,h)=>({q,t:'none',h});
+
+const L=[
+{n:"المطعم",dx:['Food',':Driver'],w:"seq",H:300,p:[{k:'c',n:'Customer',x:40,a:1},{k:'a',n:':App',x:180,w:70},{k:'r',n:':Restaurant',x:312,w:92}],s:[
+M("A customer orders food from the app.",'c','a',100,'order(food)',['(order food)','[food]'],"طلب = سهم طلب متصل، من اللي يطلب إلى اللي ينفذ، واسمه دالة."),
+M("The app sends the order to the restaurant.",'a','r',135,'sendOrder()',['[send]','(order)'],"الفاعل هنا التطبيق، والمستقبل المطعم."),
+R("The restaurant replies with the order status.",'r','a',165,'status',['replyStatus()','[status]'],"replies = رد، والرد سهم متقطع يرجع للي طلب."),
+FR('alt',"If the restaurant accepts … otherwise …",'[accepted]',['(accepted)','accepted()'],185,'a1',['c','a'],"If + otherwise = alt، والشرط بين أقواس مربعة. والإطار يغطي الكائنات اللي ترسل وتستقبل داخله: Customer و App."),
+R("… the app confirms the order to the customer …",'a','c',222,'confirmed',['[confirmed]','confirm'],"التأكيد رد على طلب العميل الأول، والتطبيق هو اللي يرد."),
+EL("… otherwise …",'[else]',['(else)','else()'],240,'a1',"otherwise = خط متقطع يقسم نفس الإطار، وعليه [else]."),
+R("… the customer is notified of rejection.",'a','c',275,'rejected',['[rejected]','reject()'],"الرفض رد، فيكون متقطع."),
+CL("(What do you add next?)",'a1',290,"كل إطار لازم يتسكّر لما تخلص الأشياء اللي داخله.")]},
+{n:"الصيدلية",dx:[':Doctor','Medicine'],w:"seq",H:345,p:[{k:'p',n:'Patient',x:40,a:1},{k:'h',n:':Pharmacy',x:180,w:96},{k:'s',n:':Stock',x:312,w:80}],s:[
+M("A patient sends a prescription to the pharmacy.",'p','h',100,'send(prescription)',['(prescription)','[prescription]'],"طلب من المريض للصيدلية."),
+FR('loop',"For each medicine, …",'[for each medicine]',['[if medicine]','(each medicine)'],116,'l1',['h','s'],"each = تكرار = loop. واللي يتكرر بين Pharmacy و Stock بس، فالإطار يغطيهم."),
+M("… the pharmacy checks the stock.",'h','s',150,'check(med)',['[check]','stock'],"الصيدلية تطلب من المخزون، داخل الـ loop."),
+R("(the stock answers)",'s','h',180,'available',['check()','[available]'],"المخزون يرد على الصيدلية."),
+CL("Then the pharmacy tells the patient the total.",'l1',200,"Then = بعد التكرار، فأول شي تسكّرين الـ loop."),
+R("Then the pharmacy tells the patient the total.",'h','p',230,'total',['[total]','getTotal()'],"رد للمريض، برا الـ loop، مرة وحدة."),
+FR('opt',"The patient may request home delivery.",'[delivery requested]',['[else]','(delivery)'],250,'o1',['p','h'],"may = opt، ويغطي Patient و Pharmacy."),
+M("(the patient requests delivery)",'p','h',285,'requestDelivery()',['[delivery]','(delivery)'],"المريض يطلب من الصيدلية."),
+R("(the pharmacy confirms)",'h','p',315,'scheduled',['schedule()','[scheduled]'],"الصيدلية ترد على طلب التوصيل."),
+CL("(What do you add next?)",'o1',330,"خلصت أشياء الـ opt، فتسكّرينه.")]},
+{n:"المندوب · سلايد 11",dx:[':Item',':Distributor'],w:"seq",H:345,p:[{k:'sp',n:'salesperson',x:36,a:1},{k:'o',n:':Order',x:105,w:62},{k:'cd',n:':Critical',x:182,w:70},{k:'rd',n:':Regular',x:258,w:68},{k:'cu',n:':Customer',x:330,w:58}],s:[
+M("A salesperson dispatches an order …",'sp','o',100,'dispatch(items)',['(dispatch order)','[order]'],"المندوب يطلب من الطلب. في حل الدكتورة: request = dispatch(3items,address,confirm)."),
+FR('loop',"… an order that may contain a number of items …",'for every item',['[number of items]','(items)'],116,'l1',['o','rd'],"a number of items = loop. والدكتورة كتبت عليه for every item، ويغطي من Order لين الموزعين."),
+FR('alt',"There are two types of distributors: critical one that handles items worth more than or equal to SR1000 …",'[V>=SR1000]',['[V>SR1000]','[critical]'],142,'a1',['o','rd'],"two types = alt داخل الـ loop. more than or equal = >= مو >.",1),
+M("(the critical distributor handles it)",'o','cd',180,'job=dispatch()',['(critical)','[dispatch]'],"الطلب يرسل للموزع الحرج. والدكتورة ما رسمت رد هنا."),
+EL("… and the other is a regular distributor that handles items less than that.",'[else]',['(else)','[V<SR1000]'],198,'a1',"القسم الثاني [else]."),
+M("(the regular distributor handles it)",'o','rd',230,'job=dispatch()',['(regular)','[dispatch]'],"الطلب يرسل للموزع العادي."),
+CL("Some customer may request confirmation of dispatch.",'a1',246,"الإطار الداخلي (alt) يتسكّر أول."),
+CL("Some customer may request confirmation of dispatch.",'l1',256,"بعدين تسكّرين الـ loop، لأن التأكيد مرة وحدة مو لكل عنصر."),
+FR('opt',"Some customer may request confirmation of dispatch.",'[requiresConfirmation]',['[else]','(confirm)'],274,'o1',['o','cu'],"may = opt، من Order لين Customer."),
+M("(send the confirmation)",'o','cu',312,'job=confirm()',['[confirm]','(confirmation)'],"الطلب يرسل التأكيد للعميل."),
+CL("(What do you add next?)",'o1',330,"خلص الـ opt، فتسكّرينه.")]},
+{n:"حجز السيارة · سلايد 12",dx:[':Car','Government'],w:"seq",H:370,p:[{k:'c',n:'Customer',x:40,a:1},{k:'b',n:':BookingSystem',x:180,w:112},{k:'g',n:':GovSocket',x:312,w:88}],s:[
+M("A car is being booked by a customer. There are two types of booking: onsite … or using the booking app.",'c','b',100,'booking(details,id)',['(Booking on site)','[Booking]'],"في حل الدكتورة طلب حجز واحد: request = booking(details, id, payment)، لأن الطريقتين يرسلون نفس الطلب."),
+{q:"(the system checks the booking details)",t:'self',f:'b',y:122,ok:'check details',o:['check details','[details]','details()'],h:"النظام يفحص التفاصيل بنفسه، فالسهم يرجع لنفس الكائن."},
+M("The check must be made throughout the government query socket.",'b','g',175,'query = check(id)',['send(id, details)','[check]'],"النظام يطلب من الحكومة: query = check(id)."),
+R("(the government replies)",'g','b',205,'query [result]',['checkViolation','(result)'],"الحكومة ترد بالنتيجة، سهم متقطع."),
+{q:"(the system checks the result)",t:'self',f:'b',y:222,ok:'check result',o:['check result','[result]','result()'],h:"النظام يفحص النتيجة بنفسه."},
+FR('alt',"… the system must allow the booking only to customers who have less than 5 major traffic violations.",'[violation >= 5]',['[violation > 5]','[booking]'],258,'a1',['b'],"الدكتورة حطت حالة الرفض أول: [violation >= 5]. وانتبهي: 5 بالضبط ترفض، فهي >= مو >."),
+R("(not allowed)",'b','c',292,'not approved',['refuseBooking()','[not approved]'],"الرفض رد على طلب الحجز، فهو متقطع."),
+EL("(otherwise)",'[else]',['(else)','[violation < 5]'],308,'a1',"القسم الثاني [else]."),
+R("(allowed)",'b','c',340,'approved',['showConfirmation()','[approved]'],"القبول رد متقطع."),
+CL("(What do you add next?)",'a1',356,"خلص الـ alt، فتسكّرينه.")]},
+{n:"جهاز المكتبة · سلايد 13",dx:[':StudentRecords',':Book'],w:"seq",H:270,p:[{k:'s',n:'Student',x:34,a:1},{k:'m',n:':loanMachine',x:170,w:100},{k:'t',n:':libraryTracker',x:300,w:110}],s:[
+NONE("In the city library, a student can search and pick a book then go to the self-service loaning machine …","البحث يصير برا النظام، فما نرسم له شي."),
+M("The student must pass the book QR code over the scanner of the machine.",'s','m',100,'request: borrow(SID,book)',['(QR code)','[borrow]'],"الطالب يطلب من الجهاز يستعير، ويرسل رقمه والكتاب."),
+FR('alt',"If the student has exceeded 3 books loans, then the system refuses the request. Otherwise, the book is lent …",'[books<3]',['[books>3]','[exceeded]'],116,'a1',['m','t'],"الدكتورة حطت حالة النجاح أول: [books<3]، والإطار من loanMachine لين libraryTracker."),
+M("… the library tracker is updated with the loaning information (student and book).",'m','t',152,'update(book,SID)',['[update]','tracker()'],"الجهاز يطلب من الـ tracker يحدّث بالكتاب والطالب."),
+R("… the book is lent to the student …",'m','s',182,'done',['[done]','lend()'],"الجهاز يرد على الطالب: done."),
+EL("Otherwise …",'[Else]',['(Else)','[books>3]'],198,'a1',"القسم الثاني [Else]."),
+R("… the system refuses the request.",'m','s',232,'fail',['refuse()','[fail]'],"الرفض رد متقطع: fail."),
+CL("(What do you add next?)",'a1',250,"خلص الـ alt، فتسكّرينه.")]},
+{n:"الكوفي",w:"act",H:405,ln:[{k:'x',n:'',x0:0,x1:360}],s:[
+N("(The story starts)",'start','x',st(180,22),"كل Activity يبدأ بـ ●."),
+N("A customer orders coffee.",'act','x',ar('M180 31 V41')+bx(180,58,120,'Order coffee'),"النشاط صندوق بزوايا دائرية، وفيه فعل.",'Order coffee',['[order]','Coffee']),
+N("If it is hot … if it is cold …",'dec','x',ar('M180 73 V90')+di(180,104),"If = ◇، ومسار واحد بس يتنفذ."),
+N("(What do you add next?)",'guard','x',gd(110,98,'[hot]')+gd(205,98,'[cold]'),"الشروط تتكتب على الأسهم بين [ ].",'[hot] و [cold] على الأسهم',['hot و cold داخل صناديق','(hot) و (cold)']),
+N("… the barista brews it …",'act','x',ar('M168 104 H100 V131')+bx(100,148,90,'Brew'),"الصندوق فيه الفعل، والشرط على السهم.",'Brew',['[hot]','Hot']),
+N("… or adds ice.",'act','x',ar('M192 104 H260 V131')+bx(260,148,90,'Add ice'),"الفعل: يضيف ثلج.",'Add ice',['[cold]','Cold']),
+N("(What do you add next?)",'bar','x',ar('M100 163 V193')+ar('M260 163 V193')+br(80,280,196),"بطريقة الدكتورة: الفرعين يجتمعون بخط أسود."),
+N("The barista pours the coffee and the cashier prints the receipt at the same time.",'bar','x',ar('M180 199 V225')+br(90,270,230),"at the same time = ▬ Fork."),
+N("… pours the coffee …",'act','x',ar('M110 233 V251')+bx(110,268,100,'Pour coffee'),"أول فرع من الـ Fork.",'Pour coffee',['[pour]','Coffee']),
+N("… prints the receipt …",'act','x',ar('M250 233 V251')+bx(250,268,110,'Print receipt'),"ثاني فرع من الـ Fork.",'Print receipt',['[receipt]','Cashier']),
+N("When both are done …",'bar','x',ar('M110 283 V304')+ar('M250 283 V304')+br(90,270,309),"both are done = ▬ Join."),
+N("… the customer takes the coffee.",'act','x',ar('M180 312 V329')+bx(180,346,110,'Take coffee'),"آخر نشاط.",'Take coffee',['[take]','Customer']),
+N("(What do you add next?)",'end','x',ar('M180 361 V376')+en(180,388),"النهاية ◉.")]},
+{n:"العيادة",w:"act",H:395,ln:[{k:'p',n:'Patient',x0:0,x1:180},{k:'d',n:'Doctor',x0:180,x1:360}],s:[
+N("Draw it in two perspectives: patient and doctor.",'lane',null,'LANES',"two perspectives = حارتين."),
+N("(The story starts with the patient)",'start','p',st(90,48),"البداية عند اللي يبدأ القصة: المريض."),
+N("A patient books an appointment.",'act','p',ar('M90 57 V71')+bx(90,88,130,'Book appointment'),"مين يحجز؟ المريض، فالنشاط في حارته.",'Book appointment',['[book]','Appointment']),
+N("The doctor examines the patient.",'act','d',ar('M90 103 V115 H270 V126')+bx(270,143,120,'Examine patient'),"الفاعل تغيّر للدكتور، فالنشاط في حارته.",'Examine patient',['[examine]','Doctor']),
+N("If medicine is needed … otherwise …",'dec','d',ar('M270 158 V174')+di(270,188),"القرار عند الدكتور، فالـ ◇ في حارته."),
+N("(What do you add next?)",'guard','d',gd(276,214,'[needed]')+gd(120,182,'[not needed]'),"الشروط على الأسهم بين [ ].",'[needed] و [not needed] على الأسهم',['needed و not needed داخل صناديق','(yes) و (no)']),
+N("… the doctor writes a prescription …",'act','d',ar('M270 200 V217')+bx(270,234,130,'Write prescription'),"الدكتور يكتب، فهو في حارته.",'Write prescription',['[needed]','Prescription']),
+N("… and the patient goes to the pharmacy …",'act','p',ar('M270 249 V262 H125 V274')+bx(125,291,110,'Go to pharmacy'),"فخ! and هنا ترتيب، مو Fork: ما يروح الصيدلية قبل الوصفة. والمريض هو اللي يروح.",'Go to pharmacy',['[pharmacy]','Pharmacy']),
+N("… otherwise the patient goes home.",'act','p',ar('M258 188 H55 V217')+bx(55,234,80,'Go home'),"المريض يروح البيت، فهو في حارته.",'Go home',['[not needed]','Home']),
+N("(What do you add next?)",'bar','p',ar('M55 249 V330')+ar('M125 306 V330')+br(30,160,333),"بطريقة الدكتورة: الفرعين يجتمعون بخط أسود."),
+N("(What do you add next?)",'end','p',ar('M90 336 V364')+en(90,376),"النهاية ◉.")]},
+{n:"المكتبة · تمرين 1",w:"act",H:590,ln:[{k:'m',n:'Member',x0:0,x1:120},{k:'l',n:'Librarian',x0:120,x1:360}],s:[
+N("Draw an activity diagram … in two perspectives: member and librarian.",'lane',null,'LANES',"two perspectives = حارتين."),
+N("(The story starts with the member)",'start','m',st(35,50),"البداية عند العضو."),
+N("A member is allowed to pick two services when arrives at the library: borrow or return.",'dec','m',ar('M35 59 V82')+di(35,95),"two services: borrow or return = اختيار = ◇."),
+N("(What do you add next?)",'guard','m',gd(36,79,'[B]')+gd(6,130,'[R]'),"الشروط على الأسهم بين [ ]، والدكتورة كتبتها اختصار.",'[B] و [R] على الأسهم',['borrow و return داخل صناديق','(B) و (R)']),
+N("(to borrow, the member first finds a book)",'act','m',ar('M47 95 H55')+bx(90,95,66,'find book'),"للاستعارة، العضو يدور الكتاب أول.",'find book',['[B]','borrow']),
+N("Then waits in the library queue.",'act','m',ar('M90 110 V148')+ar('M35 107 V165 H44')+bx(84,165,76,'wait in queue'),"Then = خطوة بعدها، والعضو هو اللي ينتظر. والفرعين يدخلون عليها مثل حل الدكتورة.",'wait in queue',['[queue]','queue']),
+N("Upon call, the librarian help the member.",'bar','l',ar('M84 180 V196 H170 V206')+br(150,230,210),"الدكتورة حطت خط أسود هنا، يجمع اللي جاي من الطابور واللي جاي من Call next."),
+N("In case of returning … In case of borrowing …",'dec','l',ar('M190 213 V233')+di(190,245),"In case of = ◇."),
+N("(What do you add next?)",'guard','l',gd(206,239,'[R]')+gd(196,274,'[B]'),"الشروط على الأسهم.",'[R] و [B] على الأسهم',['return و borrow داخل صناديق','(R) و (B)']),
+N("… the librarian record the returning and put back the book on the shelf.",'bar','l',ar('M202 245 H290 V280')+br(222,356,285),"الدكتورة رسمت الخطوتين مع بعض، فتبدأ بخط أسود (Fork)."),
+N("… put back the book on the shelf.",'act','l',ar('M260 288 V303')+bx(260,318,80,'put on shelf'),"أول فرع من الـ Fork.",'put on shelf',['[R]','shelf']),
+N("… the librarian record the returning …",'act','l',ar('M330 288 V343')+bx(316,358,86,'record return'),"ثاني فرع من الـ Fork.",'record return',['[R]','returning']),
+N("(What do you add next?)",'bar','l',ar('M260 333 V392')+ar('M316 373 V392')+br(222,356,395),"خط أسود ثاني يقفل الفرعين (Join)."),
+N("In case of borrowing, the librarian record the borrow.",'act','l',ar('M190 257 V270 H165 V285')+bx(165,300,90,'record borrow'),"فرع [B]: خطوة وحدة.",'record borrow',['[B]','borrowing']),
+N("By that, the service is done …",'bar','l',ar('M165 315 V422')+ar('M290 398 V422')+br(140,310,425),"بطريقة الدكتورة: الفرعين يجتمعون بخط أسود."),
+N("… the service is done to the current member …",'act','l',ar('M220 428 V440')+bx(220,455,100,'finish member'),"الخدمة خلصت.",'finish member',['[done]','member']),
+N("… and librarian now can call for next member.",'bar','l',ar('M220 470 V487')+br(170,270,490),"خط أسود يطلع منه طريقين: Call next والنهاية."),
+N("… call for next member.",'act','l',ar('M190 493 V510')+bx(175,525,80,'Call next')+ar('M135 525 H128 V210 H146'),"Call next يرجع للخط الأسود الأول، عشان العضو الجاي.",'Call next',['[next]','next member']),
+N("(What do you add next?)",'end','m',ar('M250 493 V560 H48')+en(36,560)+'<rect x="250" y="520" width="100" height="42" rx="4" style="fill:var(--paper);stroke:var(--mut)"/><text class="ts" x="258" y="538">B = borrow</text><text class="ts" x="258" y="554">R = return</text>',"النهاية ◉، ولا تنسين الـ Legend.")]},
+{n:"شركة الشحن · تمرين 3",w:"act",H:440,ln:[{k:'s',n:'Shipment representative',x0:0,x1:230},{k:'c',n:'Customer',x0:230,x1:360}],s:[
+N("Draw an activity diagram … within two perspectives, the customer and the shipment company.",'lane',null,'LANES',"two perspectives = حارتين. الدكتورة سمّت حارة الشركة Shipment representative."),
+N("(The story starts with the customer)",'start','c',st(295,50),"البداية عند العميل."),
+N("… once an order submitted to you by a customer.",'act','c',ar('M295 59 V73')+bx(295,90,100,'Submit order'),"العميل يقدّم الطلب.",'Submit order',['[order]','Customer']),
+N("On receiving, …",'act','s',ar('M295 105 V115 H170 V128')+bx(170,145,104,'Receive order'),"الشركة تستلم.",'Receive order',['[receive]','Order']),
+N("… you must send a confirmation … and start filling the order details.",'bar','s',ar('M170 160 V180')+br(40,210,185),"يبدون مع بعض = خط أسود (Fork)."),
+N("… start filling the order details.",'act','s',ar('M65 188 V208')+bx(65,225,80,'Fill order'),"الشركة تعبي الطلب.",'Fill order',['[fill]','Details']),
+N("… send a confirmation of receiving the order to the customer …",'act','s',ar('M168 188 V208')+bx(168,225,108,'Send confirmation'),"الشركة ترسل التأكيد.",'Send confirmation',['[confirm]','Confirmation']),
+N("(What do you add next?)",'act','c',ar('M222 225 H238')+bx(295,225,108,'Receive confirm.'),"العميل يستلم التأكيد في حارته.",'Receive confirm.',['[confirmation]','Send confirmation']),
+N("There are two types of orders: …",'dec','s',ar('M65 240 V258')+di(65,270),"two types = ◇."),
+N("(What do you add next?)",'guard','s',gd(84,264,'[priority]')+gd(70,298,'[not priority]'),"الشروط على الأسهم.",'[priority] و [not priority] على الأسهم',['priority و standard داخل صناديق','(fast) و (slow)']),
+N("2) standard and must be put into a delivery queue.",'act','s',ar('M65 282 V303')+bx(65,318,86,'Put in queue'),"standard شرط، والفعل: حطه في الطابور.",'Put in queue',['standard','[standard]']),
+N("1) priority (must be delivered with 24 hours).",'act','s',ar('M77 270 H165 V303')+bx(165,318,100,'Deliver in 24H'),"الفعل: التوصيل خلال 24 ساعة.",'Deliver in 24H',['priority','[priority]']),
+N("(What do you add next?)",'bar','s',ar('M65 333 V355')+ar('M165 333 V355')+br(40,200,358),"بطريقة الدكتورة: الفرعين يجتمعون بخط أسود."),
+N("(the customer receives the shipment)",'act','c',ar('M120 361 V380 H239')+bx(295,380,108,'Receive shipment'),"الشحنة توصل للعميل.",'Receive shipment',['[shipment]','Deliver']),
+N("(What do you add next?)",'end','c',ar('M295 395 V410')+en(295,422),"النهاية ◉.")]},
+{n:"المايكرويف · تمرين 2",w:"act",H:410,ln:[{k:'x',n:'',x0:0,x1:360}],s:[
+N("(The story starts)",'start','x',st(230,22),"البداية ●."),
+N("A user needs to select/choose desire type and duration of service.",'act','x',ar('M230 31 V45')+bx(230,62,120,'Select options'),"المستخدم يختار النوع والمدة.",'Select options',['[type]','Duration']),
+N("An oven microwave heats or defrost items while its door is closed …",'signal','x',sg(90,62,104,'Door Closed'),"الدكتورة رسمت الباب المقفول كـ Signal: حدث يجي من برا والنظام ينتظره.",'Door Closed',['[door closed]','Close door']),
+N("… and the start button is pressed.",'bar','x',ar('M90 77 V107')+ar('M230 77 V107')+br(60,290,110),"لازم الاثنين يتحققون (الاختيار + الباب مقفول) = خط أسود يجمعهم."),
+N("Based on the selection the microwave starts working …",'act','x',ar('M175 113 V135')+bx(175,150,110,'Load options'),"الدكتورة سمّتها Load options.",'Load options',['[load]','Options']),
+N("An oven microwave heats or defrost items …",'dec','x',ar('M175 165 V188')+di(175,200),"heats or defrost = ◇."),
+N("(What do you add next?)",'guard','x',gd(100,194,'[defrost]')+gd(200,194,'[heat]'),"الشروط على الأسهم.",'[defrost] و [heat] على الأسهم',['defrost و heat داخل صناديق','(cold) و (hot)']),
+N("(defrost)",'act','x',ar('M163 200 H95 V235')+bx(95,250,100,'Start defrost'),"فرع الإذابة.",'Start defrost',['[defrost]','Defrost']),
+N("(heat)",'act','x',ar('M187 200 H265 V235')+bx(265,250,90,'Start heat'),"فرع التسخين.",'Start heat',['[heat]','Heat']),
+N("(What do you add next?)",'bar','x',ar('M95 265 V297')+ar('M265 265 V297')+br(60,300,300),"بطريقة الدكتورة: الفرعين يجتمعون بخط أسود."),
+N("… and displays a countdown on the screen.",'act','x',ar('M180 303 V325')+bx(180,340,130,'Display countdown'),"العد التنازلي.",'Display countdown',['[countdown]','Screen']),
+N("(What do you add next?)",'end','x',ar('M180 355 V373')+en(180,385),"النهاية ◉.")]},
+{n:"الشامل · Sequence",dx:[':Teacher','Question'],w:"seq",H:575,p:[{k:'s',n:'Student',x:40,a:1},{k:'e',n:':ExamApp',x:180,w:90},{k:'v',n:':Server',x:312,w:80}],s:[
+NONE("A student studies at home before the exam.","يصير برا النظام، فما نرسم له شي."),
+M("The student logs in to the exam app.",'s','e',100,'login(id)',['(login)','[login]'],"طلب = سهم متصل."),
+M("The app asks the server to verify the student.",'e','v',130,'verify(id)',['[verify]','(student)'],"التطبيق يطلب من السيرفر."),
+R("(the server replies)",'v','e',155,'result',['verify()','[result]'],"الرد متقطع ويرجع للي طلب."),
+{q:"The app loads the questions by itself.",t:'self',f:'e',y:168,ok:'load questions',o:['load questions','[questions]','questions()'],h:"by itself = سهم لنفسه."},
+FR('loop',"For each question, …",'for every question',['[if question]','(questions)'],200,'l1',['s','e'],"each = loop، بين Student و ExamApp."),
+M("… the student submits an answer …",'s','e',235,'submit(answer)',['(answer)','[submit]'],"الطالب يطلب من التطبيق."),
+R("… and the app confirms it is saved.",'e','s',262,'saved',['save()','[saved]'],"رد متقطع."),
+CL("Then the app calculates the grade.",'l1',275,"Then = بعد التكرار، فسكّري الـ loop أول."),
+{q:"Then the app calculates the grade.",t:'self',f:'e',y:290,ok:'calculate grade',o:['calculate grade','[grade]','grade()'],h:"التطبيق يحسب بنفسه = سهم لنفسه."},
+FR('alt',"If the grade is 60 or more, the app shows passed; otherwise it shows failed.",'[grade >= 60]',['[grade > 60]','[pass]'],320,'a1',['s','e'],"60 or more = >= ."),
+R("… the app shows passed …",'e','s',355,'passed',['[passed]','pass()'],"رد متقطع."),
+EL("… otherwise …",'[else]',['(else)','[grade < 60]'],372,'a1',"otherwise = [else]."),
+R("… it shows failed.",'e','s',402,'failed',['[failed]','fail()'],"رد متقطع."),
+CL("The student may request a certificate.",'a1',418,"جملة جديدة برا الشرط، فسكّري الـ alt أول."),
+FR('opt',"The student may request a certificate.",'[certificate requested]',['[else]','(certificate)'],434,'o1',['s','v'],"may = opt، ويغطي الثلاثة لأن السيرفر يشارك."),
+M("(the student requests it)",'s','e',470,'requestCertificate()',['[certificate]','(request)'],"الطالب يطلب من التطبيق."),
+M("(the app asks the server to create it)",'e','v',496,'createCertificate(id)',['[create]','certificate'],"التطبيق يطلب من السيرفر."),
+R("(the server replies)",'v','e',520,'pdf',['create()','[pdf]'],"السيرفر يرد على التطبيق."),
+R("(the app gives it to the student)",'e','s',545,'certificate',['[certificate]','give()'],"التطبيق يرد على الطالب."),
+CL("(What do you add next?)",'o1',560,"سكّري الـ opt.")]},
+{n:"الشامل · Activity",w:"act",H:525,ln:[{k:'c',n:'Customer',x0:0,x1:160},{k:'r',n:'Restaurant',x0:160,x1:360}],s:[
+N("Draw it in two perspectives: customer and restaurant.",'lane',null,'LANES',"two perspectives = حارتين."),
+N("(The story starts with the customer)",'start','c',st(80,50),"البداية ●."),
+N("The customer places an order.",'act','c',ar('M80 59 V73')+bx(80,90,100,'Place order'),"العميل يطلب.",'Place order',['[order]','Customer']),
+N("The restaurant receives the order.",'act','r',ar('M80 105 V112 H260 V118')+bx(260,135,110,'Receive order'),"المطعم يستلم، فالسهم يعبر لحارته.",'Receive order',['[receive]','Restaurant']),
+N("If the restaurant is busy, it rejects the order; otherwise it accepts it.",'dec','r',ar('M260 150 V173')+di(260,186),"If … otherwise = ◇."),
+N("(What do you add next?)",'guard','r',gd(276,180,'[busy]')+gd(166,205,'[not busy]'),"الشروط على الأسهم.",'[busy] و [not busy] على الأسهم',['busy و not busy داخل صناديق','(yes) و (no)']),
+N("… it rejects the order …",'act','r',ar('M272 186 H320 V217')+bx(320,232,76,'Reject order'),"فرع الرفض.",'Reject order',['[busy]','Busy']),
+N("(What do you add next?)",'end','r',ar('M320 247 V265')+en(320,277),"ممكن يكون في الرسمة أكثر من نهاية ◉."),
+N("… otherwise it accepts it.",'act','r',ar('M260 198 V210 H215 V217')+bx(215,232,90,'Accept order'),"فرع القبول.",'Accept order',['[not busy]','Accept']),
+N("Then the chef cooks the food and the cashier prints the bill at the same time.",'bar','r',ar('M215 247 V292')+br(168,320,295),"at the same time = Fork."),
+N("… the chef cooks the food …",'act','r',ar('M195 298 V315')+bx(200,330,80,'Cook food'),"أول فرع.",'Cook food',['[cook]','Chef']),
+N("… the cashier prints the bill …",'act','r',ar('M292 298 V315')+bx(292,330,80,'Print bill'),"ثاني فرع.",'Print bill',['[bill]','Cashier']),
+N("When both are done, …",'bar','r',ar('M200 345 V372')+ar('M292 345 V372')+br(168,320,375),"both are done = Join."),
+N("… the customer receives a notification that the food is ready.",'signal','c',ar('M244 378 V410 H134')+sg(80,410,104,'Food ready'),"إشعار يوصل من برا = Signal.",'Food ready',['[ready]','Notify customer']),
+N("The customer picks up the food.",'act','c',ar('M80 425 V445')+bx(80,460,100,'Pick up food'),"العميل ياخذ الأكل.",'Pick up food',['[pick up]','Food']),
+N("(What do you add next?)",'end','c',ar('M80 475 V490')+en(80,502),"النهاية ◉.")]}
+];
+/* ===== State diagram world ===== */
+const sTx=(x,y,t,a,c)=>{const ls=Array.isArray(t)?t:[t];return ls.map((s,i)=>'<text class="'+(c||'ts')+'" x="'+x+'" y="'+(y+i*14)+'"'+(a?' text-anchor="'+a+'"':'')+'>'+s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</text>').join('')};
+const sBX=(g,t)=>'<rect x="'+g[0]+'" y="'+g[1]+'" width="'+g[2]+'" height="'+g[3]+'" rx="12" style="fill:var(--obj);stroke:var(--objst)" stroke-width="1.6"/>'+sTx(g[0]+g[2]/2,g[1]+g[3]/2+(Array.isArray(t)?-3:4),t,'middle');
+const sCP=(g,t)=>'<rect x="'+g[0]+'" y="'+g[1]+'" width="'+g[2]+'" height="'+g[3]+'" rx="20" fill="none" stroke-width="1.6" style="stroke:var(--ink)"/><line x1="'+g[0]+'" y1="'+(g[1]+26)+'" x2="'+(g[0]+g[2])+'" y2="'+(g[1]+26)+'" style="stroke:var(--mut)"/>'+sTx(g[0]+g[2]/2,g[1]+18,t,'middle','tb');
+const sAR=(d,lab,lx,ly,g,anc)=>'<path d="'+d+'" fill="none" stroke-width="1.6" style="stroke:var(--ink)" marker-end="url(#F)"/>'+(lab?sTx(lx,ly,lab,anc||'start',g?'tg':'ts'):'');
+const sST=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="9" style="fill:var(--ink)"/>';
+const sEN=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="12" stroke-width="2" style="fill:var(--paper);stroke:var(--ink)"/><circle cx="'+x+'" cy="'+y+'" r="7" style="fill:var(--ink)"/>';
+const SS=(q,k,name,o,h,extra)=>({q,t:'state',k,ok:name,o:[name,...o],h,x:extra||''});
+const SC_=(q,k,name,o,h)=>({q,t:'comp',k,ok:name,o:[name,...o],h});
+const SL=(q,t,f,to,ok,o,d,h)=>({q,t,f,to,ok,o:ok?[ok,...o]:null,d,h});
+const NX='(What do you add next?)';
+const STL=[
+{n:"الباب الذكي",w:"st",W:400,H:400,G:{lk:[40,100,120,44,'Locked'],un:[240,100,120,44,'Unlocked'],op:[240,270,120,44,'Open'],al:[40,270,120,44,'Alarm']},s:[
+SS("A smart door starts Locked.",'lk','Locked',['[locked]','lock()'],"كل حالة ينذكر اسمها = مستطيل بزوايا دائرية."),
+SL(NX,'start','lk',null,null,null,sST(100,40)+sAR('M100 49 V97'),"الحالة اللي يبدأ فيها = ● وسهم لها."),
+SS("When the owner enters the correct code, the door becomes Unlocked.",'un','Unlocked',['[unlocked]','enterCode()'],"Unlocked حالة جديدة."),
+SL(NX,'evgu','lk','un','enterCode() [code correct]',['[code correct]','enterCode()'],sAR('M160 112 H237',['enterCode()','[code correct]'],166,86,1),"يدخل الكود = حدث، والكود صحيح = شرط، والاثنين على نفس السهم."),
+SL("If the door stays unlocked for more than 30 seconds, it locks again.",'gu','un','lk','[t>30]',['[t>=30]','lock()'],sAR('M240 134 H163','[t>30]',180,152,1),"more than = > ، وهو شرط وقت مو حدث."),
+SS("The owner can press open while it is unlocked to go to Open.",'op','Open',['open()','[open]'],"Open حالة."),
+SL(NX,'ev','un','op','open()',['[open]','Opened'],sAR('M280 144 V267','open()',274,210,0,'end'),"press open = حدث بأقواس."),
+SL("When the door is closed, it goes back to Unlocked.",'ev','op','un','close()',['[closed]','Closed'],sAR('M330 270 V147','close()',336,210),"الباب ينقفل = حدث close() يرجعه Unlocked."),
+SS("After 3 wrong codes, the door goes to Alarm.",'al','Alarm',['[wrong=3]','alarm()'],"Alarm حالة."),
+SL(NX,'gu','lk','al','[wrong=3]',['wrongCode()','[wrong>3]'],sAR('M130 144 V267','[wrong=3]',136,210,1),"3 wrong codes = شرط عدد."),
+SL("The alarm stops when the owner presses reset, and the door returns to Locked.",'ev','al','lk','reset()',['[reset]','stop'],sAR('M70 270 V147','reset()',64,210,0,'end'),"presses reset = حدث يرجعه Locked.")]},
+{n:"المكيّف · تمرين 2",w:"st",W:400,H:500,G:{sb:[45,128,110,44,'Standby'],fan:[45,278,110,44,'Fan'],cool:[245,128,110,44,'Cooling'],heat:[245,400,110,44,'Heating']},s:[
+SS("4. Standby mode: initial state of the system …",'sb','Standby',['Turn off','[standby]'],"Standby mode = حالة."),
+SL(NX,'start','sb',null,null,null,sST(100,70)+sAR('M100 79 V125'),"initial state = ● وسهم لـ Standby."),
+SS("1. Fan mode: triggered whenever …",'fan','Fan',['turnOn()','[fan]'],"Fan mode = حالة."),
+SL("… the user presses the turn on while the system is in standby mode.",'ev','sb','fan','turnOn()',['[turnOn]','press'],sAR('M100 172 V275','turnOn()',106,228),"presses the turn on = حدث بأقواس، من Standby إلى Fan."),
+SS("2. Cooling mode: …",'cool','Cooling',['RT>UT','cool()'],"Cooling mode = حالة."),
+SL("… starts when the room temperature is above the room temperature set up by customer.",'gu','fan','cool','RT>UT',['RT>=UT','turnCool()'],sAR('M155 288 H205 V162 H242','RT>UT',211,225,1),"above = > ، شرط بدون ضغط زر. والدكتورة كتبته بدون أقواس."),
+SL("Once the temperature reaches or goes below the user temperature the system goes to fan mode.",'gu','cool','fan','RT<=UT',['RT<UT','RT>UT'],sAR('M300 172 V300 H158','RT<=UT',212,295,1),"reaches or goes below = <="),
+SS("3. Heating mode: …",'heat','Heating',['RT<UT','heat()'],"Heating mode = حالة."),
+SL("… starts when the room temperature is less than the user temperature.",'gu','fan','heat','RT<UT',['RT<=UT','heat()'],sAR('M100 322 V422 H242','RT<UT',150,415,1),"less than = <"),
+SL("Once the temperature reaches or goes above the user temperature the system goes to fan mode.",'gu','heat','fan','RT>=UT',['RT>UT','RT<=UT'],sAR('M300 400 V312 H158','RT>=UT',212,330,1),"reaches or goes above = >="),
+SL("Standby mode: … triggered whenever the user presses the turn off button from any state.",'ev','cool','sb','turnOff()',['[turnOff]','end'],sAR('M245 148 H158','turnOff()',170,141),"presses the turn off = حدث، من Cooling."),
+SL(NX,'ev','heat','sb','turnOff()',['[turnOff]','end'],sAR('M355 422 V480 H25 V150 H42','turnOff()',170,474),"والدكتورة رسمته من Heating بعد.")]},
+{n:"الكمبيوتر · تمرين 1",w:"st",W:400,H:520,G:{idle:[20,100,90,44,'Idle'],act:[140,60,250,440,'Active'],ec:[180,115,150,45,'Enter credentials'],sns:[180,255,150,45,'Start new session'],ren:[180,400,150,45,'Renew']},s:[
+SS("A university computer has two general states: idle and active.",'idle','Idle',['[idle]','keyPressed()'],"Idle حالة."),
+SC_(NX,'act','Active',['[active]','Start new session'],"general state فيها خطوات = حالة كبيرة."),
+SL(NX,'start','idle',null,null,null,sST(65,60)+sAR('M65 69 V97'),"الكمبيوتر يبدأ خامل = ● إلى Idle."),
+SL("In the idle case, when the user activates the computer (press any button on keyboard), the computer activates.",'ev','idle','act','keyPressed()',['[key pressed]','activate'],sAR('M95 100 V40 H265 V58','keyPressed()',130,34),"press any button = حدث، يدخل حدود Active."),
+SL("In active case, the user can press escape button anytime to exit.",'ev','act','idle','exit()',['[exit]','escape'],sAR('M140 250 H90 V147','exit()',96,244),"anytime = سهم واحد من حدود Active."),
+SS("Also, the computer waits only 1 minutes for the user to enter his/her credentials for authorization.",'ec','Enter credentials',['[credentials]','submit()'],"أول خطوة داخل Active."),
+SL(NX,'start','ec',null,null,null,sST(372,137)+sAR('M363 137 H333'),"داخل الحالة الكبيرة = ● داخلية."),
+SL("… waits only 1 minutes …",'gu','ec','idle','[time>=1]',['[time>1]','timeout'],sAR('M180 130 H113','[time>=1]',114,124,1),"خلصت الدقيقة = شرط وقت يرجع Idle."),
+SS("If authorized, the computer allows a session of 15 minutes for the user.",'sns','Start new session',['[authorized]','session()'],"الجلسة حالة."),
+SL("If authorized …",'evgu','ec','sns','submit() [time<1 && credentials valid]',['[credentials valid]','submit()'],sAR('M215 160 V253',['submit()','[time<1 &&','credentials valid]'],222,192,1),"يرسل = حدث، وبشرطين بين [ ]."),
+SL("… a session of 15 minutes for the user.",'sself','sns',null,'[time<15]',['[time<=15]','wait()'],sAR('M300 300 V322 H345 V292 H333','[time<15]',300,338,1),"يظل في الجلسة = سهم لنفسها."),
+SS("When the session ends, the user is prompted immediately to renew the session for another 15 minutes.",'ren','Renew',['[renew]','Session ends'],"Renew حالة."),
+SL("When the session ends …",'gu','sns','ren','[time>=15]',['[time>15]','end()'],sAR('M215 300 V398','[time>=15]',222,355,1),"الجلسة خلصت = [time>=15]."),
+SL("… renew the session for another 15 minutes.",'gu','ren','sns','[Yes]',['[No]','renew()'],sAR('M330 410 H372 V268 H333','[Yes]',338,262,1),"وافق = [Yes] يرجع للجلسة."),
+SL("If the session ends without renewal request, the computer goes back to the idle state.",'gu','ren','idle','[No]',['[Yes]','exit()'],sAR('M180 430 H65 V147','[No]',100,424,1),"ما جدد = [No] إلى Idle.")]},
+{n:"الفرن · تمرين 3",w:"st",W:400,H:470,G:{sb:[140,30,245,190,'Stand By'],et:[220,75,110,36,'Enter Time'],ss:[220,150,110,36,'Select Stove'],off:[275,300,110,46,'Off'],heat:[60,330,140,46,'Heating']},s:[
+SC_("1. Standby mode: …",'sb','Stand By',['Turn_On()','[standby]'],"Standby فيه خطوات داخله = حالة كبيرة."),
+SL("… this is triggered whenever the user presses the turn-on button.",'start','sb',null,'Turn_On()',['[turn on]','power'],sST(30,62)+sAR('M39 62 H138','Turn_On()',50,54),"الدكتورة كتبت الحدث Turn_On() على سهم البداية."),
+SS("Also, this mode allows the user to enter the operation time …",'et','Enter Time',['[time]','setTime()'],"خطوة داخل Stand By."),
+SL(NX,'start','et',null,null,null,sST(180,93)+sAR('M189 93 H218'),"● داخلية للحالة الكبيرة."),
+SS("… and the target stoves to be working.",'ss','Select Stove',['[stove]','select()'],"الخطوة الثانية داخل Stand By.",sAR('M275 111 V148')),
+SS("2. Heating mode: …",'heat','Heating',['Execute()','[heat]'],"Heating حالة."),
+SL("… starts whenever the user presses the execute button … unless … the heating program … weight (at least 100 grams) …",'evgu','sb','heat','Execute() [heat-program-valid & weight>=100]',['[weight>=100]','Execute() [weight>100]'],sAR('M175 220 V328',['Execute()','[heat-program-valid &','weight>=100]'],168,250,1,'end'),"presses execute = حدث، و at least 100 = >= ."),
+SL("After the operation time finishes, the oven goes to standby mode.",'evgu','heat','sb','Finish() [Time=0]',['[Time=0]','Finish()'],sAR('M195 330 V223',['Finish()','[Time=0]'],201,272,1),"الدكتورة كتبتها حدث + شرط."),
+SS("3. Off mode: …",'off','Off',['Turn_off()','[off]'],"Off حالة."),
+SL("If the user presses the off button, the state of the oven goes to Off mode.",'ev','sb','off','Turn_off()',['[off]','end()'],sAR('M340 220 V298','Turn_off()',334,262,0,'end'),"presses = حدث."),
+SL("… activated whenever the user presses the turn-off button.",'ev','heat','off','Turn_off()',['[off]','end()'],sAR('M200 360 H300 V349','Turn_off()',212,380),"whenever = من Heating بعد."),
+SL(NX,'end','off',null,null,null,sAR('M330 346 V428')+sEN(330,442),"Off = الفرن طفى نهائيًا، فبعده ◉.")]},
+{n:"الإشارة · تمرين 4",w:"st",W:400,H:520,G:{em:[90,40,230,135,'Emergency Mode'],red:[10,240,180,250,'Red Mode'],grn:[210,240,180,250,'Green Mode'],yon:[160,78,130,30,'Turn Yellow On'],yof:[160,128,130,30,'Turn Yellow Off'],tr:[60,282,100,32,'Turn Red'],rq:[60,380,100,32,'Request stop'],tg:[260,282,100,32,'Turn Green'],ps:[260,380,100,32,'Play sound']},s:[
+SC_("1. EmergencyMode: …",'em','Emergency Mode',['[malfunction]','Turn Yellow On'],"mode فيه خطوات = حالة كبيرة."),
+SC_("2. RedMode: …",'red','Red Mode',['[button pressed]','Turn Red'],"حالة كبيرة."),
+SC_("3. GreenMode: …",'grn','Green Mode',['[t>7]','Turn Green'],"حالة كبيرة."),
+SL("… (which is also the initial mode) …",'start','em',null,null,null,sST(30,60)+sAR('M39 60 H88'),"initial mode = ● إلى Emergency."),
+SS("… only the amber (yellowish) color is turned ON …",'yon','Turn Yellow On',['[1 sec]','yellow()'],"حالة داخل Emergency."),
+SS("… and OFF constantly each second.",'yof','Turn Yellow Off',['[1 sec]','off()'],"حالة ثانية داخل Emergency."),
+SL(NX,'start','yon',null,null,null,sST(118,84)+sAR('M127 84 H140 V90 H158'),"● داخلية."),
+SL("… each second.",'gu','yon','yof','[1 sec]',['[1 min]','blink()'],sAR('M160 100 H146 V143 H157','[1 sec]',100,126,1),"كل ثانية = [1 sec]."),
+SL(NX,'gu','yof','yon','[1 sec]',['[1 min]','blink()'],sAR('M290 143 H304 V93 H293','[1 sec]',308,124,1),"ويرجع بعد ثانية."),
+SL("If the traffic light is fixed, it goes into the RedMode.",'gu','em','red','[Fixed]',['fix()','[malfunction]'],sAR('M150 175 V237','[Fixed]',156,210,1),"is fixed = شرط."),
+SS("… Otherwise, only the red color is turned ON.",'tr','Turn Red',['[red]','red()'],"حالة داخل Red Mode."),
+SL(NX,'start','tr',null,null,null,sST(30,297)+sAR('M39 297 H58'),"● داخلية."),
+SS("… can press the STOP button to submit a request to stop the road traffic of vehicles.",'rq','Request stop',['[stop]','press()'],"حالة الطلب."),
+SL("If the button is pressed …",'gu','tr','rq','[button pressed]',['press()','[stop]'],sAR('M110 314 V378',['[button','pressed]'],116,342,1),"الدكتورة كتبتها شرط [button pressed]."),
+SL("… the pedestrian traffic light goes into the GreenMode after 10 seconds of pressing.",'sself','rq',null,'[t<10]',['[t<=10]','wait()'],sAR('M60 404 H42 V432 H95 V414','[t<10]',36,448,1),"ينتظر 10 ثواني = سهم لنفسها."),
+SL("(after the 10 seconds)",'gu','rq','grn','[t>=10]',['[t>10]','[t=10]'],sAR('M135 412 V505 H300 V492','[t>=10]',180,500,1),"بعد 10 = [t>=10] إلى Green."),
+SS("3. GreenMode: the pedestrian traffic light only shows green color firstly for 7 seconds …",'tg','Turn Green',['[green]','green()'],"حالة داخل Green Mode."),
+SL(NX,'start','tg',null,null,null,sST(232,297)+sAR('M241 297 H258'),"● داخلية."),
+SS("… produces a light beep sound during the 7 seconds.",'ps','Play sound',['[sound]','beep()'],"حالة الصوت.",sAR('M310 314 V378')),
+SL("(during the 7 seconds)",'sself','ps',null,'[t<=7]',['[t<7]','beep()'],sAR('M360 404 H378 V432 H325 V414','[t<=7]',330,448,1),"خلال 7 ثواني = سهم لنفسها."),
+SL("… and then the traffic light goes back into the RedMode.",'gu','ps','red','[t>7]',['[t>=7]','back()'],sAR('M260 392 H193','[t>7]',205,386,1),"بعد 7 = [t>7]."),
+SL("In case of a malfunction (RedMode) …",'gu','red','em','[malfunction]',['malfunction()','[fixed]'],sAR('M40 240 V110 H88','[malfunction]',44,200,1),"من حدود Red Mode."),
+SL("In case of a malfunction (GreenMode) …",'gu','grn','em','[malfunction]',['malfunction()','[fixed]'],sAR('M345 240 V110 H323','[malfunction]',339,212,1,'end'),"ومن حدود Green Mode.")]},
+{n:"الغسالة · شامل State",w:"st",W:400,H:500,G:{off:[10,60,90,44,'Off'],on:[140,30,250,200,'On'],sp:[195,72,150,36,'Select program'],sw:[195,150,150,36,'Set water'],wash:[60,300,130,44,'Washing'],spin:[265,300,110,44,'Spin']},s:[
+SS("A washing machine starts Off.",'off','Off',['[off]','power()'],"Off حالة."),
+SL(NX,'start','off',null,null,null,sST(55,20)+sAR('M55 29 V57'),"starts Off = ● إلى Off."),
+SC_("While On, the user selects a program and then the water level.",'on','On',['power()','[on]'],"On فيه خطوات = حالة كبيرة."),
+SL("Pressing power() turns it On.",'ev','off','on','power()',['[power]','turnOn'],sAR('M100 82 H137','power()',104,74),"Pressing = حدث."),
+SS("… the user selects a program …",'sp','Select program',['[program]','select()'],"أول خطوة داخل On."),
+SL(NX,'start','sp',null,null,null,sST(165,90)+sAR('M174 90 H193'),"● داخلية."),
+SS("… and then the water level.",'sw','Set water',['[water]','water()'],"الخطوة الثانية.",sAR('M270 108 V148')),
+SS("Washing starts when the user presses start and the door is closed.",'wash','Washing',['start()','[washing]'],"Washing حالة."),
+SL(NX,'evgu','on','wash','start() [door closed]',['[door closed]','start()'],sAR('M170 230 V297',['start()','[door closed]'],176,255,1),"presses start = حدث، والباب مقفول = شرط."),
+SL("Washing keeps going while time is less than 40 minutes.",'sself','wash',null,'[time<40]',['[time<=40]','wash()'],sAR('M60 330 H42 V362 H100 V347','[time<40]',38,378,1),"keeps going while = سهم لنفسها."),
+SS("When time reaches 40, it goes to Spin.",'spin','Spin',['[time>=40]','spin()'],"Spin حالة."),
+SL(NX,'gu','wash','spin','[time>=40]',['[time>40]','spin()'],sAR('M190 322 H262','[time>=40]',194,314,1),"reaches 40 = >= ."),
+SL("After the spin is done, the machine goes back to On.",'gu','spin','on','[spin done]',['spin()','[spin=0]'],sAR('M320 300 V233','[spin done]',314,270,1,'end'),"يرجع لحدود On."),
+SL("Pressing unplug() while On shuts the machine down completely.",'end','on',null,'unplug()',['[unplug]','off'],sAR('M384 230 V436','unplug()',378,400,0,'end')+sEN(384,450),"يوقف نهائيًا = ◉.")]}
+];
+L.push(...STL);
+/* ===== Class diagram world ===== */
+const cT=(x,y,t,a,c)=>sTx(x,y,t,a,c);
+const cTri=(x,y,d)=>{const p=d==='up'?[[x,y],[x-8,y+13],[x+8,y+13]]:d==='left'?[[x,y],[x+13,y-8],[x+13,y+8]]:[[x,y],[x-13,y-8],[x-13,y+8]];return '<polygon points="'+p.map(q=>q.join(',')).join(' ')+'" stroke-width="1.5" style="fill:var(--paper);stroke:var(--ink)"/>'};
+const cDia=(x,y,d,f)=>{const v=d==='up'||d==='down',s=d==='down'||d==='right'?1:-1;const p=v?[[x,y],[x-6,y+10*s],[x,y+20*s],[x+6,y+10*s]]:[[x,y],[x+10*s,y-6],[x+20*s,y],[x+10*s,y+6]];return '<polygon points="'+p.map(q=>q.join(',')).join(' ')+'" stroke-width="1.5" style="fill:'+(f?'var(--ink)':'var(--paper)')+';stroke:var(--ink)"/>'};
+const cR=(d,deco,labs,arrow)=>'<path d="'+d+'" fill="none" stroke-width="1.5" style="stroke:var(--ink)"'+(arrow?' marker-end="url(#F)"':'')+'/>'+(deco||'')+(labs||[]).map(q=>cT(q[0],q[1],q[2],q[3]||'start',q[4]||'cr')).join('');
+function clGeo(l){for(const k in l.G){const g=l.G[k];if(g.length>8)continue;const [x,y,w,nm,at,op,ab]=g,h1=ab?34:24,h2=Math.max(14,(at||[]).length*13+6),h3=Math.max(14,(op||[]).length*13+6);l.G[k]=[x,y,w,h1+h2+h3,nm,at||[],op||[],!!ab,h1,h2]}}
+function clBox(g){const [x,y,w,h,nm,,,,h1,h2]=g;return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" style="fill:var(--obj);stroke:var(--objst)" stroke-width="1.5"/><line x1="'+x+'" y1="'+(y+h1)+'" x2="'+(x+w)+'" y2="'+(y+h1)+'" style="stroke:var(--objst)"/><line x1="'+x+'" y1="'+(y+h1+h2)+'" x2="'+(x+w)+'" y2="'+(y+h1+h2)+'" style="stroke:var(--objst)"/>'+cT(x+w/2,y+h1/2+4,nm,'middle','cnm')}
+function clAbs(g,pen){const [x,y,w,,nm,,,,h1]=g;return '<rect x="'+(x+1)+'" y="'+(y+1)+'" width="'+(w-2)+'" height="'+(h1-2)+'" style="fill:var(--obj)"/>'+cT(x+w/2,y+14,'<<abstract>>','middle',pen?'tg':'cm')+cT(x+w/2,y+28,nm,'middle',pen?'tg':'cab')}
+const clMem=(g,which,lines,pen)=>{const [x,y,,,,,,,h1,h2]=g;return cT(x+6,y+h1+(which==='op'?h2:0)+14,lines,'start',pen?'cmp':'cm')};
+const KS=k=>Array.isArray(k)?k:[k];
+function clDraw(l,x){if(x.t==='cls')return KS(x.k).map(k=>clBox(l.G[k])).join('');if(x.t==='abs')return clAbs(l.G[x.f]);if(x.t==='attr')return clMem(l.G[x.f],'at',l.G[x.f][5]);if(x.t==='op')return clMem(l.G[x.f],'op',l.G[x.f][6]);return x.d||''}
+function clHer(l,x,a){if(x.t==='cls')return clDraw(l,x);const same=a.t===x.t&&fEq(a.f,x.f)&&(a.to||null)===(x.to||null)&&(!x.o||a.l===x.ok);if(same)return clDraw(l,x);
+if(a.t==='abs'&&a.f&&l.G[a.f])return clAbs(l.G[a.f],1);if((a.t==='attr'||a.t==='op')&&a.f&&l.G[a.f])return clMem(l.G[a.f],a.t==='op'?'op':'at',String(a.l||'?').split(' , '),1);
+if(['inh','assoc','agg','compo'].includes(a.t)&&a.f&&a.to)return herArrow(l,a.f,a.to,a.l||TN[a.t]||'');return ''}
+const fEq=(a,b)=>Array.isArray(b)?b.includes(a):a===b;
+const CC=(q,k,ok,o,h)=>({q,t:'cls',k,ok,o:[ok,...o],h});
+const CA=(q,t,f,ok,o,h)=>({q,t,f,ok,o:o?[ok,...o]:null,h});
+const CRL=(q,t,f,to,ok,o,d,h)=>({q,t,f,to,ok,o:ok?[ok,...o]:null,d,h});
+const CLL=[
+{n:"الجامعة",w:"cl",W:400,H:460,G:{un:[130,20,140,'University',['-name:String'],[]],dp:[10,170,150,'Department',['-title:String'],['+getTitle():String']],pr:[240,170,150,'Person',['-name:String'],[],1],stu:[200,340,90,'Student',['-gpa:Real'],[]],prf:[305,340,90,'Professor',[],[]]},s:[
+CC("A university (with a name) consists of one or more departments.",'un','University',['Name','Departments'],"university اسم رئيسي = كلاس."),
+CA(NX,'attr','un','-name:String',['+name:String','-name()'],"with a name = خاصية، والخصائص private."),
+CC("… one or more departments.",'dp','Department',['Title','University'],"department = كلاس."),
+CRL("… consists of one or more departments.",'compo','dp','un','departments · 1..*',['departments · 0..*','departments · 1'],cR('M85 170 V60 H110',cDia(130,60,'left',1),[[90,162,'1..*','start','cmu'],[91,120,'departments']]),"consists of = تكوين ◆ عند University، و one or more = 1..*."),
+CA("Each department has a title …",'attr','dp','-title:String',['-title:Integer','+title:String'],"has a title = خاصية نصية."),
+CA("… and getTitle() returns string.",'op','dp','+getTitle():String',['+getTitle(String)','-getTitle():String'],"returns string = :String بالآخر."),
+CC("A person can be a student or a professor; all of them have a name.",'pr','Person',['Name','People'],"person = كلاس الأب."),
+CC(NX,'stu,prf'.split(','),'Student · Professor',['Gpa · Department','StudentProfessor'],"الأنواع = كلاسات."),
+CRL("A person can be a student or a professor …",'inh',['stu','prf'],'pr',null,null,cR('M245 340 V300 H350 V340 M315 300 V250',cTri(315,237,'up')),"can be X or Y = وراثة ▷ عند الأب."),
+CA(NX,'abs','pr',null,null,"الأب اللي تحته أنواع = abstract."),
+CA("… all of them have a name.",'attr','pr','-name:String',['+name:String','-name:Integer'],"المشترك ينحط في الأب بس."),
+CA("Students have a GPA.",'attr','stu','-gpa:Real',['-gpa:String','+gpa:Real'],"GPA رقم بفاصلة = Real."),
+CRL("A professor works in exactly one department.",'assoc','prf','dp','worksIn · 1',['worksIn · 0..*','worksIn · 1..*'],cR('M350 392 V430 H85 V234',null,[[180,424,'worksIn'],[91,250,'1','start','cmu']],1),"works in = ارتباط، و exactly one = 1.")]},
+{n:"المتجر · تمرين 1",w:"cl",W:400,H:360,G:{item:[10,40,160,'Item',['-name:String','-info:String','-price:Real'],['+getName():String','+getInfo():String','+getPrice():Real'],1],store:[192,40,206,'Store',['-name:String','-address:String'],['+getName():String','+updateAddress(newAddress:String)']],ord:[205,250,190,'Order',['-all_items:Item[1..*]','-quantities:Integer[1..*]'],['+addItem(item:Item):Item[1..*]','+getTotal():Real']],ap:[2,230,66,'Appliance'],dv:[72,230,54,'Device'],cl:[130,230,50,'Cloth']},s:[
+CC("Create a class diagram that describes the structure of a store (with name and address) …",'store','Store',['Name','Address'],"store اسم رئيسي = كلاس."),
+CA("… (with name and address) …  All attributes must all be specified as private attributes.",'attr','store','-name:String , -address:String',['+name:String , +address:String','-name , -address'],"with name and address = خصائص private بأنواعها."),
+CC("… that contains INF but at least one item (with details name, information, and price).",'item','Item',['Information','Price'],"item = كلاس."),
+CA("… (with details name, information, and price).",'attr','item','-name:String , -info:String , -price:Real',['+name:String , +info:String , +price:Real','-name:String , -info:String , -price:String'],"price رقم بفاصلة = Real."),
+CRL("… contains INF but at least one item …",'compo','item','store','items · 1..*',['items · 0..*','items · 1'],cR('M172 80 H170',cDia(192,80,'left',1),[[173,72,'1..*','start','cmu'],[173,96,'items']]),"contains = تكوين ◆ عند Store، و at least one = 1..*."),
+CC("The store also contains INF order with basic details like list of items and their quantities.",'ord','Order',['Quantity','Items'],"order = كلاس."),
+CA("… list of items and their quantities.",'attr','ord','-all_items:Item[1..*] , -quantities:Integer[1..*]',['-all_items:Item , -quantities:Integer','+all_items:Item[1..*] , +quantities:Integer[1..*]'],"list of = النوع[1..*]."),
+CRL("The store also contains INF order …",'compo','ord','store','orders · 0..*',['orders · 1..*','orders · 1'],cR('M300 148 V250',cDia(300,128,'down',1),[[306,190,'orders'],[306,244,'0..*','start','cmu']]),"contains INF = ◆ و 0..*."),
+CC("Items can be categorized into three types: appliance, device, and cloth.",['ap','dv','cl'],'Appliance · Device · Cloth',['Type','ItemType · Category'],"الأنواع = كلاسات."),
+CRL(NX,'inh',['ap','dv','cl'],'item',null,null,cR('M35 230 V205 H155 V230 M99 205 V230 M90 205 V177',cTri(90,164,'up')),"categorized into types = وراثة ▷ عند Item."),
+CA(NX,'abs','item',null,null,"الأب اللي تحته أنواع = abstract."),
+CA("Operations — Store: getName() that returns type string, updateAddress(), that accepts a new address as string.",'op','store','+getName():String , +updateAddress(newAddress:String)',['+getName():String , +updateAddress():String','-getName():String , -updateAddress(newAddress:String)'],"accepts = داخل الأقواس، returns = :النوع."),
+CA("Item: getInfo() that returns type string, getPrice() that return real type.",'op','item','+getName():String , +getInfo():String , +getPrice():Real',['+getName():String , +getInfo():String , +getPrice():String','+getName() , +getInfo() , +getPrice()'],"return real type = :Real."),
+CA("Order: addItem() that accepts a new Item and returns a List type of item. getTotal() that returns type real.",'op','ord','+addItem(item:Item):Item[1..*] , +getTotal():Real',['+addItem():Item , +getTotal():Real','+addItem(item:Item):Item[1..*] , +getTotal():String'],"returns a List = Item[1..*].")]},
+{n:"المواقف · تمرين 3",w:"cl",W:400,H:400,G:{co:[220,20,160,'Company'],veh:[20,150,140,'Vehicle',[],[],1],pm:[220,150,165,'Permit',['-permit:String'],['+updatePermit(p:String)']],cs:[230,330,145,'CarSpot'],cp:[10,330,80,'Compact'],ec:[110,330,80,'Economy']},s:[
+CC("A company needs to register all its employees' personal transportations that they are using to come work.",'co','Company',['Employee','Work'],"company = كلاس."),
+CC("The company needs to track parking permits provided to vehicles.",'veh','Vehicle',['Transportation()','Employee'],"vehicles = كلاس."),
+CRL("A company needs to register all its employees' personal transportations …",'agg','veh','co','registered · 0..*',['registered · 1','registered · 1..*'],cR('M200 42 H100 V150',cDia(220,42,'left',0),[[150,36,'registered','middle'],[106,144,'0..*','start','cmu']]),"register والسيارة تعيش بدون الشركة = تجميع ◇."),
+CC("There are two types of vehicles allowed, compact and economy cars.",['cp','ec'],'Compact · Economy',['CarType','CompactEconomy'],"الأنواع = كلاسات."),
+CRL(NX,'inh',['cp','ec'],'veh',null,null,cR('M50 330 V305 H150 V330 M90 305 V225',cTri(90,212,'up')),"two types = وراثة ▷."),
+CA(NX,'abs','veh',null,null,"الأب اللي تحته أنواع = abstract."),
+CC("Each registered car has a permit linked to it …",'pm','Permit',['License','Parking'],"permit = كلاس."),
+CRL("Each registered car has a permit linked to it …",'assoc','veh','pm','hasPermit · 1',['hasPermit · 0..*','hasPermit · 0..1'],cR('M160 172 H218',null,[[208,166,'1','middle','cmu'],[190,190,'hasPermit','middle']],1),"each car has a permit = ارتباط و 1."),
+CC("… and there is always one parking spot for each permit.",'cs','CarSpot',['Number','Spot()'],"parking spot = كلاس."),
+CRL("… always one parking spot for each permit.",'assoc','pm','cs','LinkedTo · 1',['LinkedTo · 0..*','LinkedTo · 1..*'],cR('M300 212 V328',null,[[306,270,'LinkedTo'],[306,320,'1','start','cmu']],1),"always one = 1."),
+CA("Permits are encoded into a string and each parking spot has a number.",'attr','pm','-permit:String',['-permit:Integer','+permit()'],"encoded into a string = -permit:String."),
+CA("Any permit can be update by calling the function updatePermit(p).",'op','pm','+updatePermit(p:String)',['+updatePermit():String','-updatePermit(p:String)'],"calling the function = دالة.")]},
+{n:"الشجرة · تمرين 4",w:"cl",W:400,H:420,G:{tr:[120,20,170,'Tree',['+label: Object = null'],[],1],bi:[50,175,80,'Binary'],nb:[280,175,90,'NonBinary'],ob:[165,175,90,'Object',[],[],1],so:[10,340,130,'StringObject',['+value: String'],[]],ro:[265,340,130,'RealObject',['+value: Real'],[]]},s:[
+CC("You are to model a representation of a tree data structure of objects.",'tr','Tree',['Object','Label'],"tree = كلاس."),
+CC("There are two types of trees: binary and nonBinary …",['bi','nb'],'Binary · NonBinary',['TreeType','FirstChild · SecondChild'],"الأنواع = كلاسات."),
+CRL(NX,'inh',['bi','nb'],'tr',null,null,cR('M90 175 V145 H325 V175 M205 145 V100',cTri(205,87,'up')),"two types = وراثة ▷."),
+CA(NX,'abs','tr',null,null,"الأب اللي تحته أنواع = abstract."),
+CA("… they share a common attribute 'label' of the object type, with 'null' as the default value.  All attributes of classes must be made public.",'attr','tr','+label: Object = null',['-label: Object = null','+label: Object'],"default = بعد =، و public = +."),
+CRL("A binary tree may have two objects of binary trees: firstChild and secondChild. The multiplicity of these two associations must be optional.",'compo','bi','bi','firstChild 0..1 · secondChild 0..1',['firstChild 0..* · secondChild 0..*','firstChild 1 · secondChild 1'],cR('M60 227 V250 H22 V190 H30',cDia(50,190,'left',1),[[4,268,'firstChild'],[64,244,'0..1','start','cmu']])+cR('M120 227 V250 H158 V190 H150',cDia(130,190,'right',1),[[92,268,'secondChild'],[98,244,'0..1','start','cmu']]),"شجرة داخل نفس النوع = علاقة ترجع لنفس الكلاس، و optional = 0..1."),
+CRL("A nonBinary tree has zero or more objects of nonBinary trees … named 'children'.",'compo','nb','nb','children · 0..*',['children · 1..*','children · 0..1'],cR('M345 227 V250 H396 V190 H390',cDia(370,190,'right',1),[[320,268,'children'],[318,244,'0..*','start','cmu']]),"zero or more = 0..*."),
+CC("An object class can be either a StringObject class … or a RealObject class …",'ob','Object',['Value','String'],"object = كلاس."),
+CC(NX,['so','ro'],'StringObject · RealObject',['String · Real','ObjectType'],"الأنواع = كلاسات."),
+CRL(NX,'inh',['so','ro'],'ob',null,null,cR('M140 372 H265 M210 372 V250',cTri(210,237,'up')),"can be either = وراثة ▷."),
+CA(NX,'abs','ob',null,null,"الأب اللي تحته أنواع = abstract."),
+CA("… a StringObject class with a string attribute named 'value' …",'attr','so','+value: String',['-value: String','+value: Real'],"string attribute = String، و public = +."),
+CA("… or a RealObject class with a real attribute named 'value'.",'attr','ro','+value: Real',['+value: String','-value: Real'],"real attribute = Real.")]},
+{n:"المستشفى · تمرين 2",w:"cl",W:400,H:490,G:{st:[30,40,120,'Staff',[],[],1],rs:[240,40,130,'Resource',[],[],1],ms:[2,140,168,'MedicalStaff',['-permitLic:String'],['+updatePermitLic(new:String)','+getPermitLic():String']],cv:[176,140,58,'Civil'],sw:[315,140,78,'Software'],hw:[250,250,110,'Hardware',[],[],1],cm:[100,255,95,'Computer'],cf:[148,380,102,'CoffeeMachine'],me:[258,380,126,'MedicalEquipment']},s:[
+CC("A hospital CEO wants to control hospital resources and how the staff of the hospital access them. There are many resources …",'rs','Resource',['Hospital','CEO'],"resources = كلاس."),
+CC("… they can be group into two types: • Hardware … • Software …",['hw','sw'],'Hardware · Software',['Computer · Application','ResourceType'],"الأنواع = كلاسات."),
+CRL("… they can be group into two types (although they can have common properties)",'inh',['hw','sw'],'rs',null,null,cR('M354 140 V120 H305 M305 250 V115',cTri(305,102,'up')),"grouped into types = وراثة ▷."),
+CA(NX,'abs','rs',null,null,"الأب اللي تحته أنواع = abstract."),
+CC("Hardware: computers, medical equipments and coffee machines",['cm','me','cf'],'Computer · MedicalEquipment · CoffeeMachine',['HardwareType','Application · Software'],"أنواع الـ Hardware = كلاسات."),
+CRL(NX,'inh',['cm','me','cf'],'hw',null,null,cR('M195 277 H236',cTri(250,277,'right'))+cR('M199 380 V350 H321 V380 M305 350 V325',cTri(305,312,'up')),"أنواع = وراثة ▷ من Hardware."),
+CA(NX,'abs','hw',null,null,"الأب اللي تحته أنواع = abstract."),
+CC("The staff can be medical staff or civil staff.",'st','Staff',['Employee','Hospital'],"staff = كلاس."),
+CC(NX,['ms','cv'],'MedicalStaff · Civil',['Medical · Permit','StaffType'],"الأنواع = كلاسات."),
+CRL(NX,'inh',['ms','cv'],'st',null,null,cR('M86 140 V120 H205 V140 M90 120 V115',cTri(90,102,'up')),"can be X or Y = وراثة ▷."),
+CA(NX,'abs','st',null,null,"الأب اللي تحته أنواع = abstract."),
+CRL("Medical staff has access to everything including medical equipments …",'assoc','ms','rs','accessTo · 0..*',['accessTo · 1','accessTo · 1..*'],cR('M20 140 V22 H290 V38',null,[[150,16,'accessTo','middle'],[296,34,'0..*','start','cmu']],1),"everything = اربطيه بالأب Resource."),
+CA("… which is done using medical permits …",'attr','ms','-permitLic:String',['+permitLic:String','-permitLic()'],"permit = خاصية."),
+CA("… that can be renewed annually.",'op','ms','+updatePermitLic(new:String) , +getPermitLic():String',['+updatePermitLic():String , +getPermitLic(new:String)','-updatePermitLic(new:String) , -getPermitLic():String'],"can be renewed = دالة update."),
+CRL("Civil employee can access everything except medical equipments.",'assoc','cv','cm','accessTo · 0..*',['accessTo · 1','accessTo · 0..1'],cR('M190 192 V253',null,[[185,234,'accessTo','end'],[185,250,'0..*','end','cmu']],1),"except = اربطيه بالمسموح واحد واحد."),
+CRL(NX,'assoc','cv','cf','accessToCoffee · 0..*',['accessToCoffee · 1','accessToCoffee · 0..1'],cR('M228 192 V378',null,[[233,232,'accessToCoffee'],[233,372,'0..*','start','cmu']],1),"والثاني المسموح: CoffeeMachine."),
+CRL("A computer hardware can consists of a number of INF software.",'compo','sw','cm','consistsOfSoftware · 0..*',['consistsOfSoftware · 1..*','consistsOfSoftware · 1'],cR('M147 327 V470 H388 V194',cDia(147,307,'down',1),[[154,464,'consistsOfSoftware'],[382,212,'0..*','end','cmu']],1),"consists of INF = ◆ عند Computer و 0..*.")]},
+{n:"المكتبة · شامل Class",w:"cl",W:400,H:420,G:{lib:[130,20,150,'Library',['-name:String'],[]],bk:[20,170,160,'Book',['-title:String','-price:Real'],['+getPrice():Real'],1],mb:[240,170,150,'Member'],pb:[10,350,90,'PrintedBook'],eb:[115,350,70,'EBook']},s:[
+CC("A library (with a name) contains at least one book.",'lib','Library',['Name','Books'],"library = كلاس."),
+CA(NX,'attr','lib','-name:String',['+name:String','-name()'],"with a name = خاصية private."),
+CC(NX,'bk','Book',['Title','Price'],"book = كلاس."),
+CRL("… contains at least one book.",'compo','bk','lib','books · 1..*',['books · 0..*','books · 1'],cR('M100 170 V50 H110',cDia(130,50,'left',1),[[106,162,'1..*','start','cmu'],[50,70,'books']]),"contains at least one = ◆ و 1..*."),
+CA("A book has a title and a price …",'attr','bk','-title:String , -price:Real',['-title:String , -price:String','+title:String , +price:Real'],"price = Real."),
+CA("… and getPrice() returns real.",'op','bk','+getPrice():Real',['+getPrice(Real)','-getPrice():Real'],"returns real = :Real."),
+CC("A book can be either a printed book or an e-book.",['pb','eb'],'PrintedBook · EBook',['BookType','Printed · Electronic()'],"الأنواع = كلاسات."),
+CRL(NX,'inh',['pb','eb'],'bk',null,null,cR('M55 350 V320 H150 V350 M100 320 V268',cTri(100,255,'up')),"either = وراثة ▷."),
+CA(NX,'abs','bk',null,null,"الأب اللي تحته أنواع = abstract."),
+CC("The library registers zero or more members; a member still exists if the library closes.",'mb','Member',['Library','Registration'],"member = كلاس."),
+CRL(NX,'agg','mb','lib','members · 0..*',['members · 1..*','members · 1'],cR('M315 170 V50 H300',cDia(280,50,'right',0),[[321,162,'0..*','start','cmu'],[305,44,'members']]),"register والعضو يعيش لحاله = ◇."),
+CRL("Each member can borrow zero or more books.",'assoc','mb','bk','borrows · 0..*',['borrows · 1','borrows · 1..*'],cR('M240 196 H183',null,[[211,190,'borrows','middle'],[186,212,'0..*','start','cmu']],1),"borrow = ارتباط، و zero or more = 0..*.")]}
+];
+CLL.forEach(clGeo);L.push(...CLL);
+
+
+L.forEach(l=>{if(l.w!=='seq')return;l.p0=l.p;const story=[...new Set(l.s.map(x=>x.q).filter(q=>!q.startsWith('(')))].join(' ');
+l.s.unshift({t:'parts',q:story,h:'الأشخاص يترسمون Actor واسمهم بدون :، والأنظمة والأجهزة Object واسمها يبدأ بـ :.'});
+const isA=k=>(l.p0.find(p=>p.k===k)||{}).a,inv=(x,k)=>x.f===k||x.to===k;const act=new Set();
+l.s.forEach((x,i)=>{if(x.t==='msg'){x.ax=isA(x.to)?null:(act.has(x.to)?'keep':'start');act.add(x.to)}
+else if(x.t==='ret'){if(isA(x.f))x.ax=null;else{const later=l.s.slice(i+1).some(z=>(z.t==='msg'||z.t==='ret'||z.t==='self')&&(z.f===x.f||z.to===x.f));x.ax=later?'keep':'end';if(!later)act.delete(x.f)}}})});
+L.forEach(l=>{l.src=/سلايد|تمرين/.test(l.n)?'slides':'mine';l.X={};if(l.p)l.p.forEach(p=>l.X[p.k]=p.x);l.s.forEach(s=>{if(s.d==='LANES')s.d=lanesD(l.H,l.ln)})});
+const PN=(l,k)=>{if(l.w==='st'||l.w==='cl'){const g=l.G[k];return g?g[4]:'?'}if(l.p){const p=l.p.find(p=>p.k===k);return p?p.n:'?'}const n=l.ln.find(n=>n.k===k);return n?n.n:'?'};
+
+const TOOLS={seq:[['msg','سهم طلب','<line x1="4" y1="11" x2="38" y2="11" stroke-width="2" marker-end="url(#ti)"/>'],['ret','سهم رد','<line x1="4" y1="11" x2="38" y2="11" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#to)"/>'],['alt','alt','<rect x="3" y="3" width="38" height="16" fill="none" stroke-width="1.5"/><text x="6" y="14" style="font:700 9px Rubik;fill:currentColor;stroke:none">alt</text>'],['loop','loop','<rect x="3" y="3" width="38" height="16" fill="none" stroke-width="1.5"/><text x="6" y="14" style="font:700 9px Rubik;fill:currentColor;stroke:none">loop</text>'],['opt','opt','<rect x="3" y="3" width="38" height="16" fill="none" stroke-width="1.5"/><text x="6" y="14" style="font:700 9px Rubik;fill:currentColor;stroke:none">opt</text>'],['else','خط else','<line x1="3" y1="11" x2="41" y2="11" stroke-width="1.5" stroke-dasharray="6 3"/>'],['self','سهم لنفسه','<path d="M6 5 H30 V17 H10" fill="none" stroke-width="2" marker-end="url(#ti)"/>'],['close','سكّري الإطار','<path d="M4 3 V17 H40 V3" fill="none" stroke-width="2"/>'],['none','ولا شي','<line x1="12" y1="4" x2="32" y2="18" stroke-width="2"/><line x1="32" y1="4" x2="12" y2="18" stroke-width="2"/>']],
+cl:[['cls','كلاس','<rect x="10" y="2" width="24" height="18" fill="none" stroke-width="1.5"/><line x1="10" y1="8" x2="34" y2="8" stroke-width="1.2"/><line x1="10" y1="14" x2="34" y2="14" stroke-width="1.2"/>'],['abs','abstract','<text x=\"22\" y=\"15\" text-anchor=\"middle\" style=\"font:700 10px Rubik;fill:currentColor;stroke:none\">«A»</text>'],['attr','خصائص','<text x=\"22\" y=\"15\" text-anchor=\"middle\" style=\"font:700 10px Rubik;fill:currentColor;stroke:none\">-a:T</text>'],['op','دوال','<text x=\"22\" y=\"15\" text-anchor=\"middle\" style=\"font:700 10px Rubik;fill:currentColor;stroke:none\">+f()</text>'],['inh','وراثة','<line x1="4" y1="11" x2="28" y2="11" stroke-width="1.8"/><path d="M28 5 L38 11 L28 17 z" fill="none" stroke-width="1.5"/>'],['assoc','ارتباط','<line x1="4" y1="11" x2="40" y2="11" stroke-width="1.8"/>'],['agg','تجميع ◇','<line x1="16" y1="11" x2="40" y2="11" stroke-width="1.8"/><path d="M4 11 L10 6 L16 11 L10 16 z" fill="none" stroke-width="1.5"/>'],['compo','تكوين ◆','<line x1="16" y1="11" x2="40" y2="11" stroke-width="1.8"/><path d="M4 11 L10 6 L16 11 L10 16 z" style="fill:currentColor"/>'],['none','ولا شي','<line x1="12" y1="4" x2="32" y2="18" stroke-width="2"/><line x1="32" y1="4" x2="12" y2="18" stroke-width="2"/>']],
+st:[['start','بداية','<circle cx="22" cy="11" r="7" style="fill:currentColor"/>'],['state','حالة','<rect x="6" y="4" width="32" height="14" rx="6" fill="none" stroke-width="1.6"/>'],['comp','حالة كبيرة','<rect x="3" y="2" width="38" height="18" rx="6" fill="none" stroke-width="1.6"/><line x1="3" y1="8" x2="41" y2="8" stroke-width="1.2"/>'],['ev','انتقال بحدث','<line x1="4" y1="14" x2="38" y2="14" stroke-width="2" marker-end="url(#ti)"/><text x="12" y="9" style="font:700 8px Rubik;fill:currentColor;stroke:none">e()</text>'],['gu','انتقال بشرط','<line x1="4" y1="14" x2="38" y2="14" stroke-width="2" marker-end="url(#ti)"/><text x="12" y="9" style="font:700 8px Rubik;fill:currentColor;stroke:none">[c]</text>'],['evgu','حدث + شرط','<line x1="4" y1="14" x2="38" y2="14" stroke-width="2" marker-end="url(#ti)"/><text x="6" y="9" style="font:700 8px Rubik;fill:currentColor;stroke:none">e()[c]</text>'],['sself','سهم لنفسها','<path d="M10 5 H34 V17 H14" fill="none" stroke-width="2" marker-end="url(#ti)"/>'],['end','نهاية','<circle cx="22" cy="11" r="8" fill="none" stroke-width="1.6"/><circle cx="22" cy="11" r="4.5" style="fill:currentColor"/>'],['none','ولا شي','<line x1="12" y1="4" x2="32" y2="18" stroke-width="2"/><line x1="32" y1="4" x2="12" y2="18" stroke-width="2"/>']],
+act:[['lane','حارات','<rect x="3" y="2" width="38" height="18" fill="none" stroke-width="1.5"/><line x1="22" y1="2" x2="22" y2="20" stroke-width="1.5"/>'],['start','بداية','<circle cx="22" cy="11" r="7" style="fill:currentColor"/>'],['act','نشاط','<rect x="4" y="4" width="36" height="14" rx="7" fill="none" stroke-width="1.6"/>'],['dec','معيّن ◇','<path d="M22 2 L31 11 L22 20 L13 11 z" fill="none" stroke-width="1.6"/>'],['bar','خط أسود','<rect x="4" y="8" width="36" height="6" rx="2" style="fill:currentColor"/>'],['signal','إشارة','<path d="M4 4 H40 V18 H4 L11 11 z" fill="none" stroke-width="1.6"/>'],['guard','شرط [ ]','<text x="6" y="15" style="font:700 12px Rubik;fill:currentColor;stroke:none">[ … ]</text>'],['end','نهاية','<circle cx="22" cy="11" r="8" fill="none" stroke-width="1.6"/><circle cx="22" cy="11" r="4.5" style="fill:currentColor"/>'],['none','ولا شي','<line x1="12" y1="4" x2="32" y2="18" stroke-width="2"/><line x1="32" y1="4" x2="12" y2="18" stroke-width="2"/>']]};
+const TN={cls:'كلاس',abs:'abstract',attr:'خصائص',op:'دوال',inh:'وراثة',assoc:'ارتباط',agg:'تجميع ◇',compo:'تكوين ◆',ev:'انتقال بحدث',gu:'انتقال بشرط',evgu:'حدث + شرط',state:'حالة',comp:'حالة كبيرة',sself:'سهم لنفسها',signal:'إشارة Signal',self:'سهم لنفسه',close:'سكّري الإطار',msg:'سهم طلب',ret:'سهم رد',alt:'alt',loop:'loop',opt:'opt',else:'خط else',none:'ولا شي',lane:'حارات',start:'بداية',act:'نشاط',dec:'معيّن ◇',bar:'خط أسود',guard:'شرط',end:'نهاية'};
+const tdefs='<defs><marker id="ti" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" style="fill:currentColor"/></marker><marker id="to" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" style="stroke:currentColor"/></marker></defs>';
+
+const KEY='uml-game-players-v1';
+let S={mode:'step',rec:[],spans:{},sc:0,str:0,lv:0,st:0,hp:5,mis:0,done:[],stars:[],ok:false,sel:{},msg:null,opts:null,cats:[]};
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DBL={cur:null,p:{}};try{DBL=JSON.parse(localStorage.getItem(KEY)||'null')||DBL}catch(e){}
+let P=null;
+const blankP=name=>({name,sc:0,done:{},stars:{},best:{},cats:{},mode:'step',resume:null});
+function loadP(p){P=p;S.sc=P.sc||0;S.mode=P.mode||'step';S.done=L.map(l=>!!P.done[l.n]);S.stars=L.map(l=>P.stars[l.n]||0)}
+const typePct=w=>{const ls=L.filter(l=>l.w===w);return Math.round(ls.reduce((a,l)=>a+(P.best[l.n]||0),0)/ls.length)};
+const KEY2='uml-game-progress-v2';
+function save(){if(!P)return;P.sc=S.sc;P.mode=S.mode;try{localStorage.setItem(KEY2,JSON.stringify(P))}catch(e){}}
+const A=document.getElementById('app');
+const star=n=>[1,2,3].map(k=>'<span style="opacity:'+(k<=n?1:.25)+'">★</span>').join('');
+const hdr=()=>S.mode==='exam'?'<div class="hd"><span>★ '+S.sc+' نقطة</span><span style="color:var(--pen)">📝 وضع الاختبار</span></div>':'<div class="hd"><span>★ '+S.sc+' نقطة</span><span class="fl">'+(S.str>=2?'🔥 '+S.str+' متتالية':'')+'</span><span class="hp" aria-label="'+S.hp+' قلوب">'+[0,1,2,3,4].map(i=>i<S.hp?'♥':'♡').join('')+'</span></div>';
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const ORDER={cl:['الجامعة','المتجر · تمرين 1','المواقف · تمرين 3','الشجرة · تمرين 4','المستشفى · تمرين 2','المكتبة · شامل Class'],st:['الباب الذكي','المكيّف · تمرين 2','الكمبيوتر · تمرين 1','الفرن · تمرين 3','الإشارة · تمرين 4','الغسالة · شامل State'],seq:["المطعم","الصيدلية","المندوب · سلايد 11","حجز السيارة · سلايد 12","جهاز المكتبة · سلايد 13","الشامل · Sequence"],act:["الكوفي","العيادة","المكتبة · تمرين 1","المايكرويف · تمرين 2","شركة الشحن · تمرين 3","الشامل · Activity"]};
+const LI=n=>L.findIndex(l=>l.n===n);
+const unlocked=n=>true;
+const pctCol=p=>p>=80?'var(--ok)':p>=50?'var(--gold)':'var(--bad)';
+function menu(){
+
+S.lv=-1;
+let h='<div class="hd"><span>📈 تقدّمك على هذا الجهاز</span><span>★ '+S.sc+' نقطة</span></div>';
+h+='<p class="sub" style="margin:6px 0">تقدّمك ينحفظ تلقائيًا في هذا الجهاز بس، وما أحد غيرك يشوفه.</p>';
+if(P.resume&&LI(P.resume.lv)>=0)h+='<button class="main" id="res">كمّلي من وين وقفتي: '+esc(P.resume.lv)+' · خطوة '+(P.resume.st+1)+' ←</button>';
+h+='<div class="lab" style="margin-top:8px">طريقة التصحيح</div><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px"><button class="tool'+(S.mode==='step'?' on':'')+'" data-m="step">✓ صححي كل خطوة<small style="display:block;font-size:12px;color:var(--mut)">تعرفين على طول</small></button><button class="tool'+(S.mode==='exam'?' on':'')+'" data-m="exam">📝 وضع الاختبار<small style="display:block;font-size:12px;color:var(--mut)">التصحيح والتقييم في النهاية</small></button></div>';
+const lvB=n=>{const i=LI(n),l=L[i],op=unlocked(n),b=P.best[n];return '<button class="lv'+(op?'':' lock')+'" data-l="'+i+'"'+(op?'':' aria-disabled="true"')+(P.done[n]?'':' style="background:var(--new);border-color:var(--newst)"')+'><span>'+(op?'':'🔒 ')+l.n+' <span style="font-size:12px;padding:1px 8px;border-radius:10px;'+(l.src==='slides'?'background:var(--penbg);color:var(--pen)':'background:var(--okbg);color:var(--ok)')+'">'+(l.src==='slides'?'من السلايدات':'من عندي')+'</span><small>'+l.s.length+' خطوات'+(op?'':' · تنفتح بعد اللي قبلها')+'</small></span><span style="text-align:center"><span class="stars" style="display:block;font-size:16px">'+star(P.stars[n]||0)+'</span>'+(b!=null?'<b style="color:'+pctCol(b)+'">'+b+'%</b>':'<small style="color:var(--mut)">—</small>')+'</span></button>'};
+for(const w of ['seq','act','st','cl']){const k=ORDER[w].filter(n=>P.done[n]).length,tp=typePct(w);
+h+='<div style="display:flex;justify-content:space-between;align-items:end;margin:18px 0 4px"><h3 style="font-size:24px">'+({seq:'Sequence',act:'Activity',st:'State',cl:'Class'}[w])+'</h3><span class="sub" style="margin:0">خلّصتي '+k+' / '+ORDER[w].length+' · التقييم <b style="color:'+pctCol(tp)+'">'+tp+'%</b></span></div><div style="height:8px;border-radius:8px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+tp+'%;background:'+pctCol(tp)+'"></div></div>'+ORDER[w].map(lvB).join('')}
+h+='<button class="main" id="an" style="margin-top:16px;background:var(--ink);color:var(--paper)">📊 التحليل الشامل والنوتس</button>';
+h+='<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button id="rs" style="font-size:14px">ابدئي من الصفر</button></div>';
+A.innerHTML=h;
+A.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const i=+b.dataset.l;if(!unlocked(L[i].n)){b.querySelector('small').textContent='خلّصي المرحلة اللي قبلها أول';return}start(i)});
+A.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();menu()});
+const res=document.getElementById('res');if(res)res.onclick=resume;
+document.getElementById('an').onclick=analysis;
+const rs=document.getElementById('rs');let armed=false;
+rs.onclick=()=>{if(!armed){armed=true;rs.textContent='متأكدة؟ اضغطي مرة ثانية عشان تمسحين تقدمك';rs.style.borderColor='var(--bad)';rs.style.color='var(--bad)';setTimeout(()=>{if(armed){armed=false;rs.textContent='ابدئي من الصفر';rs.style.borderColor='';rs.style.color=''}},4000);return}loadP(blankP(''));save();menu()};
+}
+function snap(stNext){const l=L[S.lv];P.resume={lv:l.n,st:stNext,rec:S.rec,spans:S.spans,hp:S.hp,mis:S.mis,str:S.str,cats:S.cats,partsErr:S.partsErr,order:l.w==='seq'&&l.p&&l.p.length?l.p.map(p=>p.k):null,mode:S.mode};save()}
+function resume(){const r=P.resume,i=LI(r.lv);if(i<0)return;start(i,true);const l=L[i];
+S.rec=r.rec||[];S.spans=r.spans||{};S.hp=r.hp||5;S.mis=r.mis||0;S.str=r.str||0;S.cats=r.cats||[];S.partsErr=r.partsErr||[];S.mode=r.mode||S.mode;
+if(r.order){l.p=layoutParts(l,r.order.map(k=>{const e=l.p0.find(p=>p.k===k);return {k,n:e.n,a:e.a,w:e.w||70}}));l.X={};l.p.forEach(p=>l.X[p.k]=p.x)}
+S.st=Math.min(r.st,l.s.length-1);newStep();play()}
+const NOTES={cl:['اسم رئيسي = كلاس، و with … = خصائصه.','private = - ، public = + ، protected = #.','returns X = :X بالآخر، accepts X = داخل الأقواس.','types / categorized / either = وراثة ▷ والأب abstract.','contains / consists of = تكوين ◆ عند الكل.','register والجزء يعيش لحاله = تجميع ◇.','has access / linked / has a = ارتباط عليه اسم.','at least one = 1..* ، INF = 0..* ، optional = 0..1 ، each = 1.','share a common attribute = في الأب بس.','except X = اربطيه بالمسموح واحد واحد.'],st:['initial = ● وسهم للحالة الأولى، وأحيانًا عليه حدث مثل Turn_On().','كل mode أو state = حالة بزوايا دائرية.','press / turn on / execute = حدث بأقواس: turnOn().','above / less / time / fixed = شرط بين [ ] (الدكتورة أحيانًا بدونها: RT>UT).','reaches or goes below = <= ، و at least = >= .','يظل / ينتظر = سهم لنفس الحالة.','general state أو mode فيه خطوات = حالة كبيرة لها ● داخلية.','anytime / malfunction = سهم من حدود الحالة الكبيرة.','يطفي نهائيًا = ◉، ولو يرجع لحالة ثانية فلا.'],seq:['الشخص Actor بدون :، والنظام Object واسمه يبدأ بـ :.','الطلب سهم متصل، والرد أو الرفض سهم متقطع يرجع للي طلب.','each/every = loop، if/otherwise/two types = alt، may/some = opt.','الشرط بين [ ]، و otherwise = خط متقطع و [else] في نفس الإطار.','Then أو Regardless = سكّري الإطار قبل الخطوة الجاية.','الفحص اللي يسويه النظام بنفسه (check details) سهم يرجع له.','المستطيل يبدأ عند استقبال طلب وينتهي مع آخر رد.'],act:['ابدئي بـ ● وانتهي بـ ◉، وممكن أكثر من نهاية.','two perspectives = حارات، وكل نشاط في حارة اللي يسويه.','النشاط صندوق بزوايا دائرية فيه فعل.','If / In case of / two types = ◇، والشرط على السهم بين [ ].','at the same time = Fork، و both done = Join.','بطريقة الدكتورة: فروع الـ ◇ تجتمع بخط أسود.','الحدث اللي يجي من برا (Door Closed) = Signal.']};
+function analysis(){
+const tally={seq:{},act:{},st:{},cl:{}};L.forEach(l=>(P.cats[l.n]||[]).forEach(c=>{const t=(IDEA[c]||['أخرى',''])[0];const T=tally[l.w];T[t]=T[t]||{n:0,idea:(IDEA[c]||['',''])[1]};T[t].n++}));
+let h='<div class="hd"><span>📈 تقدّمك على هذا الجهاز</span><span>★ '+S.sc+' نقطة</span></div><h2 style="font-size:30px;margin:12px 0 4px">التحليل الشامل</h2>';
+const all=L.filter(l=>P.done[l.n]).length;
+h+='<p class="sub">خلّصتي '+all+' من '+L.length+' رسمة. '+(all===L.length&&typePct('seq')>=80&&typePct('act')>=80&&typePct('st')>=80&&typePct('cl')>=80?'مستواك ممتاز، جاهزة للاختبار!':'التحليل تحت يقول لك وش تركزين عليه.')+'</p>';
+for(const w of ['seq','act','st','cl']){const tp=typePct(w),redo=ORDER[w].filter(n=>!P.done[n]||(P.best[n]||0)<80),weak=Object.entries(tally[w]).sort((a,b)=>b[1].n-a[1].n);
+h+='<div style="display:flex;justify-content:space-between;align-items:end;margin:18px 0 4px"><h3 style="font-size:24px">'+({seq:'Sequence',act:'Activity',st:'State',cl:'Class'}[w])+'</h3><b style="font-size:22px;color:'+pctCol(tp)+'">'+tp+'%</b></div><div style="height:8px;border-radius:8px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+tp+'%;background:'+pctCol(tp)+'"></div></div>';
+h+='<div class="lab">رسمات تحتاج تعيدينها وتتقنينها</div>'+(redo.length?redo.map(n=>'<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>'+n+'</span><b style="color:'+(P.done[n]?pctCol(P.best[n]||0):'var(--mut)')+'">'+(P.done[n]?(P.best[n]||0)+'%':'ما خلّصتيها')+'</b></div>').join(''):'<div class="fb ok">كل رسمات هذا الجزء فوق 80% 👏</div>');
+h+='<div class="lab">نقاط ضعفك</div>'+(weak.length?weak.map(([t,v])=>'<div class="fb no" style="background:var(--penbg);color:var(--ink)"><b style="color:var(--pen)">'+t+'</b> <span style="color:var(--mut);font-size:13px">('+v.n+')</span><div>'+v.idea+'</div></div>').join(''):'<p class="sub">ما فيه أغلاط مسجلة في آخر محاولاتك.</p>');
+h+='<div class="lab">نوتس تتذكرينها</div><div class="fb ok" style="color:var(--ink);font-weight:400"><ul style="margin:0;padding-inline-start:18px">'+NOTES[w].map(n=>'<li>'+n+'</li>').join('')+'</ul></div>';}
+h+='<div id="ainotes"></div><button class="main" id="ai" hidden>✨ خلي Claude يكتب لي نوتس على حسب أغلاطي</button><button id="mn" style="width:100%;margin-top:8px">رجوع للمراحل</button>';
+A.innerHTML=h;A.scrollIntoView({block:'start'});document.getElementById('mn').onclick=menu;
+const ai=document.getElementById('ai');if(SM){ai.hidden=false;ai.onclick=async()=>{ai.disabled=true;const out=document.getElementById('ainotes');out.innerHTML='<div class="fb ok" style="white-space:pre-wrap;color:var(--ink);font-weight:400">…</div>';const box=out.firstChild;
+const sum=['seq','act','st'].map(w=>({seq:'Sequence',act:'Activity',st:'State',cl:'Class'}[w])+': التقييم '+typePct(w)+'%. نقاط الضعف: '+(Object.entries(tally[w]).map(([t,v])=>t+' ('+v.n+')').join('، ')||'ما فيه')+'. رسمات ضعيفة: '+(ORDER[w].filter(n=>!P.done[n]||(P.best[n]||0)<80).join('، ')||'ما فيه')).join('\n');
+try{const r=await SM(RULES+'\n\nاكتب للطالبة نوتس مراجعة قصيرة ومركزة (٥ إلى ٨ نقاط، كل نقطة سطر يبدأ بـ •) على حسب نتايجها، تركز على نقاط ضعفها وكيف تتجنبها في الاختبار، مع مثال صغير لكل نقطة مهمة:\n'+sum,{cache:false,onText:({text})=>{box.textContent=text}});box.textContent=r.text}catch(e){box.textContent='ما قدرت أجيب النوتس الحين، جربي بعدين.'}ai.disabled=false}}
+}
+function start(i,quiet){const lv=L[i];S.cats=[];if(lv.w==='seq'){lv.p=[];lv.X={};S.pool=shuf([...new Set(lv.p0.flatMap(p=>p.a?[p.n,':'+p.n]:[p.n,p.n.replace(/^:/,'')]).concat(lv.dx||[]))])}S.parts=[];S.pk=null;S.pn=null;S.partsErr=[];S.rec=[];S.spans={};S.lv=i;S.st=0;S.hp=5;S.showAll=false;S.mis=0;S.str=0;if(!quiet){newStep();play()}}
+function newStep(){S.ok=false;S.sel={};S.msg=null;const s=L[S.lv].s[S.st];S.opts=s.o?shuf(s.o):null}
+function lanesShown(l,i){i=i==null?S.st:i;return l.w==='act'&&l.ln.length>1&&l.s.slice(0,i).some(s=>s.t==='lane')}
+function needs(l,t,i){i=i==null?S.st:i;if(l.w==='cl')return ['inh','assoc','agg','compo'].includes(t)?'ft':['attr','op','abs'].includes(t)?'one':'';if(l.w==='st')return ['ev','gu','evgu'].includes(t)?'ft':['start','sself','end'].includes(t)?'one':'';if(l.w==='seq')return t==='self'?'one':(t==='msg'||t==='ret')?'ft':['alt','loop','opt'].includes(t)?'span':'';return (['start','act','dec','bar','end','guard','signal'].includes(t)&&lanesShown(l,i)&&l.s[i].lane!==null)?'lane':''}
+function fx(l,id,lo,hi){const sp=(lo!=null)?[lo,hi]:(S.spans[id]||(l.s.find(x=>x.id===id&&x.rq)||{}).rq);const a=l.X[sp[0]],b=l.X[sp[1]],dp=((l.s.find(x=>x.id===id&&x.rq)||{}).dp||0)*9;return [Math.max(6,Math.min(a,b)-30)+dp,Math.min(354,Math.max(a,b)+34)-dp]}
+function closedAt(l,id,n){for(let i=0;i<n;i++){const x=l.s[i];if(x.t==='close'&&x.id===id)return x.y2}return null}
+function openFr(op,g,x1,x2,y1,H){const c=FC[op],w=op.length*8+14;return '<path d="M'+x1+' '+(H-4)+' V'+y1+' H'+x2+' V'+(H-4)+'" fill="none" stroke="'+c[0]+'" stroke-width="1.4" stroke-dasharray="2 4"/><path d="M'+x1+' '+y1+' h'+w+' v12 l-7 8 h-'+(w-7)+' z" fill="'+c[1]+'" stroke="'+c[0]+'"/><text x="'+(x1+5)+'" y="'+(y1+15)+'" style="font:700 12px Rubik;fill:'+c[2]+'">'+op+'</text><text class="tg" x="'+(x1+w+6)+'" y="'+(y1+15)+'">'+g+'</text>'}
+function stepD(l,s,pen,n){
+if(s.t==='msg'||s.t==='ret')return m(l.X[s.f],l.X[s.to],s.y,s.ok,s.t==='ret',pen);
+if(['alt','loop','opt'].includes(s.t)){const [x1,x2]=fx(l,s.id),y2=closedAt(l,s.id,n);return y2?fr(s.t,s.ok,x1,x2,s.y1,y2):openFr(s.t,s.ok,x1,x2,s.y1,l.H)}
+if(s.t==='else'){const [x1,x2]=fx(l,s.id);return sp(x1,x2,s.y,s.ok)}
+if(s.t==='close')return '';
+if(s.t==='self')return selfD(l.X[s.f],s.y,s.ok);
+return s.d||'';}
+const yOf=s=>s.y||s.y1||s.y2||100;
+const arrowsOnly=d=>(d.match(/<path[^>]*marker-end[^>]*\/>/g)||[]).join('');
+function anchor(d){const t=d.replace(/<path[^>]*marker-end[^>]*\/>/g,'');let best=null;const pick=(re,f)=>{let mm;re.lastIndex=0;while((mm=re.exec(t))){if(!best||mm.index>=best.i)best={i:mm.index,...f(mm)}}};
+pick(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="30"/g,mm=>({k:'box',x:+mm[1]+ +mm[3]/2,y:+mm[2]+15,w:+mm[3]}));
+pick(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="6"/g,mm=>({k:'bar',x:+mm[1]+ +mm[3]/2,y:+mm[2]+3,w:+mm[3]}));
+pick(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="(8|10)"/g,mm=>({k:'c',x:+mm[1],y:+mm[2]}));
+pick(/<path class="sg" d="M([\d.-]+) ([\d.-]+) H([\d.-]+)/g,mm=>({k:'s',x:(+mm[1]+ +mm[3])/2,y:+mm[2]+15,w:+mm[3]-mm[1]}));
+pick(/<path d="M([\d.-]+) ([\d.-]+) L/g,mm=>({k:'d',x:+mm[1],y:+mm[2]+12}));
+pick(/<text class="tg" x="([\d.-]+)" y="([\d.-]+)">/g,mm=>({k:'t',x:+mm[1],y:+mm[2]}));
+return best||{x:180,y:100,w:90}}
+function barsD(l,n,her){const op={},iv=[],last={},isA=k=>((l.p0||[]).find(p=>p.k===k)||{}).a;
+for(let i=0;i<n;i++){const s=l.s[i],a=her?(S.rec[i]||{}):s,y=yOf(s);
+if(a.t==='msg'&&a.f!=null&&a.to!=null){last[a.f]=y;last[a.to]=y;if(!isA(a.to)&&a.ax==='start'&&op[a.to]==null)op[a.to]=y}
+else if(a.t==='ret'&&a.f!=null&&a.to!=null){last[a.f]=y;last[a.to]=y;if(a.ax==='end'&&op[a.f]!=null){iv.push([a.f,op[a.f],y]);delete op[a.f]}}
+else if(a.t==='self'&&a.f!=null)last[a.f]=y+16}
+Object.keys(op).forEach(k=>iv.push([k,op[k],Math.max(last[k]||op[k],op[k]+10)]));
+return iv.filter(v=>l.X[v[0]]!=null).map(([k,y1,y2])=>'<rect x="'+(l.X[k]-5)+'" y="'+(y1-5)+'" width="10" height="'+(y2-y1+10)+'" style="fill:var(--obj);stroke:var(--objst)" stroke-width="1"/>').join('')}
+function herDraw(l,rec,n){let h='',stack=[],done=[];
+for(let i=0;i<n;i++){const s=l.s[i],a=rec[i];if(!a)continue;
+if(l.w==='seq'){const y=yOf(s);
+if((a.t==='msg'||a.t==='ret')&&a.f!=null&&a.to!=null)h+=m(l.X[a.f],l.X[a.to],y,a.l||'',a.t==='ret');
+else if(a.t==='self'&&a.f!=null)h+=selfD(l.X[a.f],y,a.l||'');
+else if(['alt','loop','opt'].includes(a.t)&&a.f!=null){let [x1,x2]=fx(l,null,a.f,a.to);const dp=stack.length*9;stack.push({t:a.t,g:a.l||'',x1:x1+dp,x2:x2-dp,y1:y})}
+else if(a.t==='else'&&stack.length){const f=stack[stack.length-1];h+=sp(f.x1,f.x2,y,a.l||'')}
+else if(a.t==='close'&&stack.length){const f=stack.pop();f.y2=s.y2||y+10;done.push(f)}}
+else{if(a.t==='lane'){h+=lanesD(l.H,l.ln);continue}if(a.t==='none'||s.t==='lane')continue;
+const an=anchor(s.d);h+=arrowsOnly(s.d);
+if(a.t==='act')h+=bx(an.x,an.y,an.w||Math.max(70,(a.l||'').length*7+16),a.l||'');
+else if(a.t==='dec')h+=di(an.x,an.y);
+else if(a.t==='signal')h+=sg(an.x,an.y,an.w||100,a.l||'');
+else if(a.t==='bar'){const w=an.w||120;h+=br(an.x-w/2,an.x+w/2,an.y)}
+else if(a.t==='start')h+=st(an.x,an.y);
+else if(a.t==='end')h+=en(an.x,an.y);
+else if(a.t==='guard')h+=(a.l===s.ok?s.d:gd(an.x,an.y,'؟ '+(a.l||'')));}}
+done.forEach(f=>h+=fr(f.t,f.g,f.x1,f.x2,f.y1,f.y2));stack.forEach(f=>h+=openFr(f.t,f.g,f.x1,f.x2,f.y1,l.H));return h}
+function stShapes(l,n){const o=[];for(let i=0;i<n;i++){const x=l.s[i];if(l.w==='cl'){if(x.t==='cls')KS(x.k).forEach(k=>o.push({t:'cls',k}))}else if(x.t==='state'||x.t==='comp')o.push(x)}return o}
+function stDrawStep(l,x){if(l.w==='cl')return clDraw(l,x);if(x.t==='state')return sBX(l.G[x.k],l.G[x.k][4])+(x.x||'');if(x.t==='comp')return sCP(l.G[x.k],l.G[x.k][4]);return x.d||''}
+const ctr=g=>[g[0]+g[2]/2,g[1]+g[3]/2];
+function clipPt(g,tx,ty){const [cx,cy]=ctr(g),dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return [cx,cy];const sx=dx?(g[2]/2)/Math.abs(dx):1e9,sy=dy?(g[3]/2)/Math.abs(dy):1e9,k=Math.min(sx,sy);return [cx+dx*k,cy+dy*k]}
+function herArrow(l,f,to,lab,pen){const a=l.G[f],b=l.G[to];if(!a||!b)return '';if(f===to){const c=pen?'var(--pen)':'var(--ink)',x=a[0]+a[2],y=a[1]+8;return '<path d="M'+x+' '+y+' h16 v'+(a[3]-16)+' h-14" fill="none" stroke-width="1.8" style="stroke:'+c+'" marker-end="url(#'+(pen?'PF':'F')+')"/>'+(lab?sTx(x-20,a[1]+a[3]+14,lab,'start',pen?'tg':'ts'):'')}const [bx,by]=ctr(b),[ax,ay]=ctr(a);const p=clipPt(a,bx,by),q=clipPt(b,ax,ay);const c=pen?'var(--pen)':'var(--ink)';return '<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke-width="1.8" style="stroke:'+c+'" marker-end="url(#'+(pen?'PF':'F')+')"/>'+(lab?sTx((p[0]+q[0])/2+4,(p[1]+q[1])/2-6,lab,'start',pen?'tg':'ts'):'')}
+function herOne(l,t,k,lab,pen){const g=l.G[k];if(!g)return '';const c=pen?'var(--pen)':'var(--ink)';
+if(t==='start')return '<circle cx="'+(g[0]-22)+'" cy="'+(g[1]-14)+'" r="8" style="fill:'+c+'"/><line x1="'+(g[0]-16)+'" y1="'+(g[1]-8)+'" x2="'+(g[0]-2)+'" y2="'+(g[1]+4)+'" stroke-width="1.6" style="stroke:'+c+'" marker-end="url(#'+(pen?'PF':'F')+')"/>'+(lab?sTx(g[0]-40,g[1]-26,lab,'start',pen?'tg':'ts'):'');
+if(t==='sself')return '<path d="M'+(g[0]+g[2])+' '+(g[1]+8)+' h18 v'+(g[3]-16)+' h-16" fill="none" stroke-width="1.6" style="stroke:'+c+'" marker-end="url(#'+(pen?'PF':'F')+')"/>'+(lab?sTx(g[0]+g[2]+20,g[1]+g[3]/2+4,lab,'start',pen?'tg':'ts'):'');
+if(t==='end')return '<line x1="'+(g[0]+g[2]/2)+'" y1="'+(g[1]+g[3])+'" x2="'+(g[0]+g[2]/2)+'" y2="'+(g[1]+g[3]+26)+'" stroke-width="1.6" style="stroke:'+c+'" marker-end="url(#'+(pen?'PF':'F')+')"/>'+sEN(g[0]+g[2]/2,g[1]+g[3]+40)+(lab?sTx(g[0]+g[2]/2+6,g[1]+g[3]+18,lab,'start',pen?'tg':'ts'):'');return ''}
+function stHer(l,n){let h='';for(let i=0;i<n;i++){const x=l.s[i],a=S.rec[i]||{};if(l.w==='cl'){h+=clHer(l,x,a);continue}
+if(x.t==='state'||x.t==='comp'){h+=stDrawStep(l,x);continue}
+if(a.t===x.t&&a.f===x.f&&(a.to||null)===(x.to||null)){h+=a.l===x.ok||!x.o?x.d:x.d.replace(/>([^<]*)<\/text>/,'>'+String(a.l||'').replace(/</g,'&lt;')+'</text>');continue}
+if(['ev','gu','evgu'].includes(a.t)&&a.f&&a.to)h+=herArrow(l,a.f,a.to,a.l||'');else if(['start','sself','end'].includes(a.t)&&a.f)h+=herOne(l,a.t,a.f,a.l||'')}return h}
+function stSvg(full,her){const l=L[S.lv],s=l.s[S.st],W=l.W||400;let h=defs;const n=full?l.s.length:S.st+(S.ok?1:0);
+if(her||(!full&&S.mode==='exam'))h+=stHer(l,her?l.s.length:S.st);else for(let i=0;i<n;i++)h+=stDrawStep(l,l.s[i]);
+if(!full&&!S.ok){const se=S.sel,need=needs(l,se.t),shp=stShapes(l,S.st),hlb=k=>{const g=l.G[k];return g?'<rect x="'+(g[0]-3)+'" y="'+(g[1]-3)+'" width="'+(g[2]+6)+'" height="'+(g[3]+6)+'" rx="14" fill="none" stroke-width="3" style="stroke:var(--pen)" opacity=".7"/>':''};
+if(need==='ft'){if(se.f)h+=hlb(se.f);if(se.to)h+=hlb(se.to);if(se.f&&se.to)h+=herArrow(l,se.f,se.to,se.l||'؟',1)}
+if(need==='one'&&se.f){h+=hlb(se.f)+herOne(l,se.t,se.f,se.l||'',1)}
+if(need)h+=shp.filter(x=>x.t==='comp').concat(shp.filter(x=>x.t!=='comp')).map(x=>{const g=l.G[x.k];return '<rect class="hz" data-k="'+x.k+'" x="'+g[0]+'" y="'+g[1]+'" width="'+g[2]+'" height="'+g[3]+'"><title>'+g[4]+'</title></rect>'}).join('')}
+return '<svg viewBox="0 0 '+W+' '+l.H+'" xmlns="http://www.w3.org/2000/svg" direction="ltr" role="img" aria-label="رسمتك">'+h+'</svg>'}
+function svg(full,her){if(L[S.lv].w==='st'||L[S.lv].w==='cl')return stSvg(full,her);
+const l=L[S.lv],s=l.s[S.st];let h=defs+(l.p?heads(l.p,l.H):'');
+const n=full?l.s.length:S.st+(S.ok?1:0);if(l.w==='seq')h+=barsD(l,her?l.s.length:n,her||(!full&&S.mode==='exam'));if(her||(!full&&S.mode==='exam'))h+=herDraw(l,S.rec,her?l.s.length:S.st);else for(let i=0;i<n;i++)h+=stepD(l,l.s[i],0,n);
+if(!full&&!S.ok){const se=S.sel,need=needs(l,se.t);
+if(need==='ft'){if(se.f!=null){const x=l.X[se.f];h+='<line x1="'+x+'" y1="62" x2="'+x+'" y2="'+l.H+'" stroke-width="3" style="stroke:var(--pen)" opacity=".5"/><text class="tg" x="'+x+'" y="'+(l.H-4)+'" text-anchor="middle">من</text>'}
+if(se.to!=null){const x=l.X[se.to];h+='<line x1="'+x+'" y1="62" x2="'+x+'" y2="'+l.H+'" stroke-width="3" style="stroke:var(--pen)" opacity=".5"/><text class="tg" x="'+x+'" y="'+(l.H-4)+'" text-anchor="middle">إلى</text>'}
+if(se.f!=null&&se.to!=null&&s.y)h+=m(l.X[se.f],l.X[se.to],s.y,se.l||'؟',se.t==='ret',1)}
+if(need==='span'){[[se.f,'بداية'],[se.to,'نهاية']].forEach(([k,t])=>{if(k!=null){const x=l.X[k];h+='<line x1="'+x+'" y1="62" x2="'+x+'" y2="'+l.H+'" stroke-width="3" style="stroke:var(--pen)" opacity=".5"/><text class="tg" x="'+x+'" y="'+(l.H-4)+'" text-anchor="middle">'+t+'</text>'}});
+if(se.f!=null&&se.to!=null){const [x1,x2]=fx(l,null,se.f,se.to),y1=s.y1||(s.y?s.y-20:90);h+=openFr(se.t,se.l||'[ ؟ ]',x1,x2,y1,l.H)}}
+if(se.t==='close'&&S.mode!=='exam'){const ids=l.s.slice(0,S.st).filter(x=>x.rq&&!closedAt(l,x.id,S.st));ids.forEach(x=>{const [x1,x2]=fx(l,x.id),y=(s.y?s.y-18:(l.s[S.st-1].y||x.y1)+16);h+='<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke-width="2.5" style="stroke:var(--pen)"/>'})}
+if(need==='lane'&&se.lane){const ln=l.ln.find(x=>x.k===se.lane);h+='<rect x="'+ln.x0+'" y="29" width="'+(ln.x1-ln.x0)+'" height="'+(l.H-30)+'" style="fill:var(--pen)" opacity=".12"/>'}
+if(need==='one'&&se.f!=null)h+=selfD(l.X[se.f],s.y||100,se.l||'؟',1);
+if(need==='ft'||need==='span'||need==='one')h+=l.p.map((p,i)=>{const xs=l.p.map(q=>q.x),a=i?(xs[i-1]+p.x)/2:0,b=i<xs.length-1?(p.x+xs[i+1])/2:360;return '<rect class="hz" data-k="'+p.k+'" x="'+a+'" y="72" width="'+(b-a)+'" height="'+(l.H-72)+'"><title>'+p.n+'</title></rect>'}).join('');
+if(need==='lane')h+=l.ln.map(ln=>'<rect class="hz" data-k="'+ln.k+'" x="'+ln.x0+'" y="0" width="'+(ln.x1-ln.x0)+'" height="'+l.H+'"><title>'+ln.n+'</title></rect>').join('');}
+return '<svg viewBox="0 0 360 '+l.H+'" xmlns="http://www.w3.org/2000/svg" direction="ltr" role="img" aria-label="رسمتك">'+h+'</svg>'}
+
+function play(){
+const l=L[S.lv],s=l.s[S.st],se=S.sel,need=needs(l,se.t);
+let h=hdr()+'<p class="sub">'+l.n+' · خطوة '+(S.st+1)+' من '+l.s.length+'</p><div class="q pop">'+s.q+'</div>';
+if(!S.ok&&s.t==='parts'){
+h+='<div class="lab"><i>1</i>اختاري النوع</div><div class="tools" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="tool'+(S.pk==='a'?' on':'')+'" data-pk="a"><svg viewBox="0 0 44 22" style="stroke:currentColor" fill="none" stroke-width="1.5"><circle cx="22" cy="5" r="3.5"/><line x1="22" y1="8.5" x2="22" y2="15"/><line x1="17" y1="11" x2="27" y2="11"/><line x1="22" y1="15" x2="18" y2="21"/><line x1="22" y1="15" x2="26" y2="21"/></svg>شخص Actor</button><button class="tool'+(S.pk==='o'?' on':'')+'" data-pk="o"><svg viewBox="0 0 44 22" style="stroke:currentColor" fill="none" stroke-width="1.6"><rect x="6" y="4" width="32" height="14" rx="2"/></svg>كائن Object</button></div>';
+h+='<div class="lab"><i>2</i>اختاري الاسم</div><div class="chips">'+S.pool.map((n,i)=>'<button class="chip'+(S.pn===n?' on':'')+'" data-pn="'+i+'">'+n+'</button>').join('')+'</div><button id="add" style="width:100%;margin-top:8px">أضيفي للرسمة ＋</button>';
+h+='<div class="lab"><i>3</i>اللي أضفتيه<span>بالترتيب من اليسار لليمين</span></div><div class="chips" style="direction:ltr">'+(S.parts.length?S.parts.map((p,i)=>'<button class="chip" data-rm="'+i+'">'+(p.a?'🧍 ':'▭ ')+p.n+' ✕</button>').join(''):'<span class="sub" style="margin:0">لسا ما أضفتي شي</span>')+'</div>';
+const pv=layoutParts(l,S.parts.map((p,i)=>({k:'q'+i,n:p.n,a:p.a,w:Math.max(56,p.n.length*7.2+12)})));
+h+='<p class="sub" style="margin:8px 0 0">تقدرين تسحبين أي مشارك يمين ويسار وتغيرين مكانه.</p><div class="dg" style="margin-top:4px"><svg viewBox="0 0 360 120" xmlns="http://www.w3.org/2000/svg" direction="ltr">'+heads(pv,118)+'</svg></div>';
+h+='<div class="err" id="er"></div><button class="main" id="go">خلّصت المشاركين ✎</button>';
+if(S.msg)h+='<div class="fb no pop">'+S.msg+'</div>';
+h+=HELP();
+}else if(!S.ok){
+h+='<div class="lab"><i>1</i>اختاري الأداة</div><div class="tools">'+TOOLS[l.w].map(t=>'<button class="tool'+(se.t===t[0]?' on':'')+'" data-t="'+t[0]+'"><svg viewBox="0 0 44 22" style="stroke:currentColor">'+tdefs+t[2]+'</svg>'+t[1]+'</button>').join('')+'</div>';
+let n=2;
+if(need==='ft')h+='<div class="lab"><i>'+(n++)+'</i>اضغطي على الرسمة<span>'+(se.f==null?(l.w==='cl'?'العلاقة تطلع من أي كلاس؟':l.w==='st'?'السهم يطلع من أي حالة؟':'مين يرسل؟'):se.to==null?'من '+PN(l,se.f)+' … إلى مين؟':'من '+PN(l,se.f)+' إلى '+PN(l,se.to))+'</span></div>';
+else if(need==='one')h+='<div class="lab"><i>'+(n++)+'</i>اضغطي على الرسمة<span>'+(se.f==null?(l.w==='cl'?'أي كلاس؟':l.w==='st'?(se.t==='start'?'أي حالة تبدأ فيها؟':se.t==='end'?'من أي حالة توصل النهاية؟':'أي حالة ترجع لنفسها؟'):'أي كائن يسويه لنفسه؟'):PN(l,se.f))+'</span></div>';
+else if(need==='span')h+='<div class="lab"><i>'+(n++)+'</i>اضغطي على الرسمة<span>'+(se.f==null?'الإطار يبدأ من أي كائن؟':se.to==null?'من '+PN(l,se.f)+' … لين أي كائن؟':'من '+PN(l,se.f)+' لين '+PN(l,se.to))+'</span></div>';
+else if(need==='lane')h+='<div class="lab"><i>'+(n++)+'</i>اضغطي على الحارة<span>'+(se.lane?'في حارة '+PN(l,se.lane):'مين يسويه؟')+'</span></div>';
+else h+='<div class="lab" style="margin-top:10px"><span>رسمتك</span></div>';
+if(l.w==='seq')h+='<p class="sub" style="margin:0 0 4px">اسحبي أي مشارك من راسه عشان تغيرين مكانه.</p>';
+h+='<div class="dg">'+svg()+'</div>';
+const isA=k=>((l.p0||[]).find(p=>p.k===k)||{}).a;
+if(l.w==='seq'&&((se.t==='msg'&&se.to!=null&&!isA(se.to))||(se.t==='ret'&&se.f!=null&&se.to!=null&&!isA(se.f)))){const ch=se.t==='msg'?[['start','ابدئي مستطيل تنشيط عند '+PN(l,se.to)],['keep',PN(l,se.to)+' شغّال أصلًا، لا تبدئين']]:[['end','أنهي مستطيل '+PN(l,se.f)],['keep','خلي مستطيل '+PN(l,se.f)+' مستمر']];
+h+='<div class="lab"><i>'+(n++)+'</i>مستطيل التنشيط</div><div class="chips">'+ch.map(c=>'<button class="chip'+(se.ax===c[0]?' on':'')+'" data-ax="'+c[0]+'" style="direction:rtl">'+c[1]+'</button>').join('')+'</div>'}
+if(S.opts)h+='<div class="lab"><i>'+(n++)+'</i>وش تكتبين؟</div><div class="chips">'+S.opts.map((o,i)=>'<button class="chip'+(se.l===o?' on':'')+'" data-c="'+i+'">'+o+'</button>').join('')+'</div>';
+h+='<div class="err" id="er"></div><button class="main" id="go">'+(S.mode==='exam'?(S.st+1<l.s.length?'ثبّتي وكمّلي ←':'ثبّتي وخلّصت، صححي لي'):'ارسمي ✎')+'</button>';
+if(S.msg)h+='<div class="fb no pop">'+S.msg+'</div>';
+h+=HELP();
+}else{
+h+='<div class="fb ok pop">'+S.msg+'</div><button class="main" id="nx">'+(S.st+1<l.s.length?'الخطوة الجاية ←':'خلّصت المرحلة!')+'</button><div class="dg">'+svg()+'</div>';
+}
+if(S.showAll&&!S.ok)h+=fullSol(l);
+h+='<button id="mn" style="margin-top:10px;font-size:14px">رجوع للمراحل</button>';
+A.innerHTML=h;bind();
+}
+function bind(){
+const l=L[S.lv],s=l.s[S.st],se=S.sel;
+A.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t;if(se.t!==t){S.sel={t,l:se.l}}play()});
+A.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{se.l=S.opts[+b.dataset.c];play()});
+A.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{se.ax=b.dataset.ax;play()});
+A.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{S.pk=b.dataset.pk;play()});
+A.querySelectorAll('[data-pn]').forEach(b=>b.onclick=()=>{S.pn=S.pool[+b.dataset.pn];play()});
+A.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.parts.splice(+b.dataset.rm,1);play()});
+const ad=document.getElementById('add');if(ad)ad.onclick=()=>{const er=document.getElementById('er');if(!S.pk){er.textContent='اختاري النوع أول: شخص أو كائن.';return}if(!S.pn){er.textContent='اختاري الاسم.';return}S.parts.push({a:S.pk==='a',n:S.pn});S.pn=null;play()};
+A.querySelectorAll('.hz').forEach(z=>z.onclick=()=>{const k=z.dataset.k,need=needs(l,se.t);
+if(need==='lane')se.lane=k;
+else if(need==='one')se.f=k;
+else if(need==='ft'||need==='span'){if(se.f==null||se.to!=null){se.f=k;se.to=null}else if(k!==se.f||need==='span'||l.w==='cl')se.to=k}
+play()});
+dragSetup();
+const go=document.getElementById('go');if(go)go.onclick=check;
+const hs=document.getElementById('hstep');if(hs)hs.onclick=solveStep;
+const ha=document.getElementById('hall');if(ha)ha.onclick=()=>{S.showAll=!S.showAll;play();if(S.showAll){const f=document.getElementById('fsol');f&&f.scrollIntoView({block:'start',behavior:'smooth'})}};
+const nx=document.getElementById('nx');if(nx)nx.onclick=()=>{if(S.st+1<l.s.length){S.st++;newStep();play();A.scrollIntoView({block:'start'})}else win()};
+document.getElementById('mn').onclick=menu;
+}
+const BD=t=>t.replace(/<\/bdi>: /g,'</bdi> ← ');
+const HELP=()=>'<div class="help"><button id="hstep">💡 '+(S.msg&&S.mode!=='exam'?'وضّحي غلطي وحلّي الخطوة':'حلّي الخطوة الحالية')+'</button><button id="hall">'+(S.showAll?'✕ سكّري الحل الكامل':'👁 اكشفي الحل كامل')+'</button></div>';
+function fullSol(l){const keep=l.w==='seq'?{p:l.p,X:l.X}:null,tmp=keep&&!(l.p&&l.p.length);
+if(tmp){l.p=layoutParts(l,l.p0.map(p=>({k:p.k,n:p.n,a:p.a,w:p.w||70})));l.X={};l.p.forEach(p=>l.X[p.k]=p.x)}
+const sp=S.spans;S.spans={};let g='';try{g=svg(true)}catch(e){g=''}S.spans=sp;
+const li=l.s.map((x,i)=>x.t==='parts'?'<li>المشاركين بالترتيب: '+l.p0.map(p=>'<bdi dir="ltr">'+(p.a?'🧍 ':'▭ ')+p.n+'</bdi>').join(' · ')+'</li>':'<li'+(i===S.st?' style="color:var(--pen);font-weight:700"':'')+'>'+BD(desc(l,x))+'</li>').join('');
+if(tmp){l.p=keep.p;l.X=keep.X}
+return '<div class="fb pop" id="fsol" style="margin-top:12px"><b>👁 الحل الكامل</b><div class="dg" style="margin-top:6px">'+g+'</div><ol style="margin:8px 0 0;padding-inline-start:20px;line-height:1.7">'+li+'</ol><p class="sub" style="margin:6px 0 0">الخطوة الحالية ملوّنة. كشف الحل ما ينقص قلوبك.</p></div>'}
+function solveStep(){const l=L[S.lv],s=l.s[S.st],prev=S.msg&&S.mode!=='exam'?S.msg:'',sc0=S.sc;
+const why='<div style="margin-top:6px">💡 <b>الحل:</b> '+(s.t==='parts'?'المشاركين بالترتيب: '+l.p0.map(p=>'<bdi dir="ltr">'+p.n+'</bdi>').join(' · '):BD(desc(l,s)))+'</div><div style="margin-top:4px"><b>ليش؟</b> '+s.h+'</div>'+(IDEA[s.t]?'<div style="margin-top:4px"><b>الفكرة:</b> '+IDEA[s.t][1]+'</div>':'')+(prev?'<div style="margin-top:6px;opacity:.85"><b>غلطك كان:</b>'+prev+'</div>':'');
+if(S.mode!=='exam')S.cats.push(s.t);
+if(s.t==='parts'){S.parts=l.p0.map(p=>({a:!!p.a,n:p.n}));play();checkParts()}
+else{const se={t:s.t,l:s.ok};const need=needs(l,s.t);if(need==='span'){se.f=s.rq[0];se.to=s.rq[s.rq.length-1]}else{if(s.f!=null)se.f=Array.isArray(s.f)?s.f[0]:s.f;if(s.to!=null)se.to=s.to}if(s.lane)se.lane=s.lane;se.ax=s.ax||'keep';S.sel=se;play();check()}
+if(S.mode==='exam')return;
+S.sc=sc0;S.str=0;if(S.ok){S.msg='✓ حلّيتها لك (بدون نقاط)'+why;play()}}
+function layoutParts(l,arr){const n=arr.length;if(!n)return [];const ws=arr.map(p=>p.a?64:p.w),x0=Math.max(36,ws[0]/2+4),x1=Math.min(324,360-ws[n-1]/2-4),sp=n>1?(x1-x0)/(n-1):0;return arr.map((p,i)=>Object.assign({},p,{x:n>1?x0+i*sp:180,w:Math.min(p.w,n>1?sp-6:200)}))}
+function checkParts(){const l=L[S.lv],er=document.getElementById('er');if(!S.parts.length){er.textContent='أضيفي المشاركين أول.';return}
+const bare=n=>n.replace(/^:/,'').toLowerCase(),bad=[],seen=new Set();
+S.parts.forEach(p=>{const e=l.p0.find(x=>bare(x.n)===bare(p.n));if(!e){bad.push('<bdi dir="ltr">'+p.n+'</bdi> مو من المشاركين في السؤال.');return}
+if(seen.has(e.k)){bad.push('<bdi dir="ltr">'+p.n+'</bdi> مكرر.');return}seen.add(e.k);
+if(!!e.a!==!!p.a)bad.push('<bdi dir="ltr">'+p.n+'</bdi>: النوع غلط.');else if(e.n!==p.n)bad.push('<bdi dir="ltr">'+p.n+'</bdi>: طريقة كتابة الاسم غلط.')});
+const miss=l.p0.filter(e=>!seen.has(e.k)).length;if(miss)bad.push('ناقص '+miss+' من المشاركين.');
+if(bad.length){S.partsErr.push(...bad);if(S.mode!=='exam')S.cats.push('parts');S.msg='<ul>'+bad.map(b=>'<li>'+b+'</li>').join('')+'</ul>';if(S.mode!=='exam'){S.str=0;S.hp--;S.mis++;if(S.hp<=0){over();return}}else S.msg+='<div>في وضع الاختبار المشاركين لازم يكونون صح عشان تكملين، والغلط ينحسب عليك في التقييم.</div>';play();return}
+l.p=layoutParts(l,S.parts.map(p=>{const e=l.p0.find(x=>bare(x.n)===bare(p.n));return {k:e.k,n:e.n,a:e.a,w:e.w||70}}));l.X={};l.p.forEach(p=>l.X[p.k]=p.x);
+S.rec[S.st]={t:'parts'};
+if(S.mode==='exam'){S.st++;snap(S.st);newStep();play();A.scrollIntoView({block:'start'});return}
+S.str++;const pt=10+(S.str>=3?5:0);S.sc+=pt;snap(S.st+1);S.ok=true;S.msg='✓ المشاركين صح! '+l.s[S.st].h+' (+'+pt+')';play()}
+function dragSetup(){const l=L[S.lv];if(l.w!=='seq')return;
+A.querySelectorAll('.dg svg').forEach(sv=>sv.querySelectorAll('[data-dp]').forEach(g=>{g.style.cursor='grab';g.style.touchAction='none';
+g.onpointerdown=e=>{e.preventDefault();const k=g.dataset.dp,r=sv.getBoundingClientRect(),sc=360/r.width,x0=e.clientX;let dx=0;try{g.setPointerCapture(e.pointerId)}catch(_){}
+g.onpointermove=ev=>{dx=(ev.clientX-x0)*sc;g.setAttribute('transform','translate('+dx+' 0)');g.style.opacity='.7'};
+g.onpointerup=g.onpointercancel=()=>{g.onpointermove=null;g.onpointerup=null;g.onpointercancel=null;g.style.opacity='';if(Math.abs(dx)<6){g.removeAttribute('transform');return}reorder(k,dx)}}}))}
+function reorder(k,dx){const l=L[S.lv];
+if(k[0]==='q'){const pv=layoutParts(l,S.parts.map((p,i)=>({k:'q'+i,n:p.n,a:p.a,w:Math.max(56,p.n.length*7.2+12)})));const i=+k.slice(1);const xs=pv.map((p,j)=>[j===i?p.x+dx:p.x,j]).sort((a,b)=>a[0]-b[0]);S.parts=xs.map(([,j])=>S.parts[j]);play();return}
+const xs=l.p.map(p=>[p.k===k?p.x+dx:p.x,p]).sort((a,b)=>a[0]-b[0]).map(([,p])=>p);l.p=layoutParts(l,xs);l.X={};l.p.forEach(p=>l.X[p.k]=p.x);play()}
+function check(){
+const l=L[S.lv],s=l.s[S.st],se=S.sel,need=needs(l,se.t),er=document.getElementById('er');
+if(s.t==='parts'){checkParts();return}
+if(A.querySelector('[data-ax]')&&!se.ax){er.textContent='اختاري وش يصير لمستطيل التنشيط.';return}
+if(!se.t){er.textContent='اختاري أداة أول.';return}
+if(need==='ft'&&(se.f==null||se.to==null)){er.textContent=l.w==='cl'?'اضغطي على الكلاس اللي تطلع منه العلاقة، بعدين اللي تروح له.':l.w==='st'?'اضغطي على الحالة اللي يطلع منها السهم، بعدين اللي يروح لها.':'اضغطي على الرسمة: مين يرسل، بعدين مين يستقبل.';return}
+if(need==='one'&&se.f==null){er.textContent=l.w==='cl'?'اضغطي على الكلاس.':l.w==='st'?'اضغطي على الحالة.':'اضغطي على الكائن.';return}
+if(need==='span'&&(se.f==null||se.to==null)){er.textContent='اضغطي على الرسمة: الإطار يبدأ من أي كائن، ولين أي كائن.';return}
+if(need==='lane'&&!se.lane){er.textContent='اضغطي على الحارة اللي تحطينه فيها.';return}
+if(S.opts&&!se.l){er.textContent='اختاري وش تكتبين.';return}
+if(S.mode==='exam'){S.rec[S.st]=JSON.parse(JSON.stringify(se));if(S.st+1<l.s.length){S.st++;snap(S.st);newStep();play();A.scrollIntoView({block:'start'})}else examResult();return}
+const ev=evalStep(l,S.st,se),bad=ev.bad;if(bad.length)S.cats.push(...ev.cats);
+if(bad.length){S.str=0;S.hp--;S.mis++;S.msg='<ul>'+bad.map(b=>'<li>'+b+'</li>').join('')+'</ul>';
+if(S.hp<=0){over();return}play();return}
+if(need==='span'){const ix=k=>l.p.findIndex(p=>p.k===k);S.spans[s.id]=ix(se.f)<=ix(se.to)?[se.f,se.to]:[se.to,se.f]}
+S.str++;const p=10+(S.str>=3?5:0);S.sc+=p;snap(S.st+1);S.ok=true;S.msg='✓ رسمتيها صح! '+s.h+' (+'+p+(S.str>=3?' مع بونص المتتالية':'')+')';play();
+}
+const IDEA={cls:['الكلاسات','كل اسم رئيسي له تفاصيل في السؤال = كلاس، وتفاصيله مو كلاسات.'],abs:['abstract','الأب اللي تحته أنواع يصير <<abstract>> واسمه مائل.'],attr:['الخصائص','with … = خصائص: العلامة ثم الاسم : النوع، وانتبهي لـ private (-) و public (+).'],op:['الدوال','accepts X = داخل الأقواس، returns X = :X بالآخر.'],inh:['الوراثة','types / categorized / either = وراثة ▷ من الابن للأب.'],assoc:['الارتباط','has access / linked / has a = ارتباط عليه اسم وعدد.'],agg:['التجميع','الجزء يعيش بدون الكل (مثل register) = معيّن فاضي ◇ عند الكل.'],compo:['التكوين','contains / consists of = معيّن ممتلي ◆ عند الكل.'],mult:['الأعداد','at least one = 1..*، INF / zero or more = 0..*، optional = 0..1، each / always one = 1.'],cdir:['اتجاه العلاقة','اسألي: مين الابن ومين الأب؟ مين الجزء ومين الكل؟ والمعيّن والمثلث عند الكل والأب.'],ev:['الانتقال بحدث','لما المستخدم يسوي شي (press / turn on / execute) = حدث اسم وأقواس مثل turnOn().'],gu:['الانتقال بشرط','قيمة أو وقت (above / less / time / fixed) = شرط بين [ ]، والدكتورة أحيانًا تكتبه بدون أقواس مثل RT>UT.'],evgu:['حدث + شرط','لما فيه ضغط زر ومعه شرط، اكتبيهم على نفس السهم: submit() [time<1].'],state:['الحالات','كل mode أو حالة ينذكر اسمها = مستطيل بزوايا دائرية.'],comp:['الحالة الكبيرة','general state أو mode فيه خطوات = حالة كبيرة لها ● داخلية.'],sself:['السهم لنفس الحالة','يظل أو ينتظر ما دام الشرط صحيح = سهم يطلع ويرجع لنفس الحالة.'],sdir:['اتجاه الانتقال','اسألي: النظام كان في أي حالة، وينتقل لأي حالة؟ وanytime أو malfunction يطلع من حدود الحالة الكبيرة.'],parts:['المشاركين','الشخص يترسم Actor واسمه بدون :، والنظام أو الجهاز Object واسمه يبدأ بـ :، والأسماء تاخذينها من السؤال.'],actv:['مستطيل التنشيط','الطلب يبدأ مستطيل عند اللي استقبله إذا ما كان شغّال، والمستطيل ينتهي مع آخر رد يرسله.'],signal:['الإشارة Signal','حدث يجي من برا والنظام ينتظره (مثل الباب انقفل أو وصل إشعار) يترسم Signal.'],ret:['الردود','أي رد أو رفض أو نتيجة يرجع بسهم متقطع، مو متصل.'],msg:['الطلبات','الطلب سهم متصل من اللي يطلب إلى اللي ينفذ.'],self:['السهم لنفسه','لما الكائن يفحص شي بنفسه (مثل check details) يكون سهم يرجع لنفس الكائن.'],alt:['اختيار الإطار','each/every = loop، if/otherwise/two types = alt، may/some = opt.'],loop:['اختيار الإطار','each/every = loop، if/otherwise/two types = alt، may/some = opt.'],opt:['اختيار الإطار','each/every = loop، if/otherwise/two types = alt، may/some = opt.'],else:['خط else','otherwise = خط متقطع يقسم نفس الإطار، مو إطار جديد.'],close:['تسكير الإطار','لما تجي Then أو Regardless أو تخلص أشياء الشرط، سكّري الإطار قبل الخطوة الجاية.'],none:['أشياء برا النظام','الأفعال اللي يسويها الشخص برا النظام (مثل البحث عن كتاب) ما ترسمينها.'],bar:['الخط الأسود','at the same time = Fork، و both done = Join، وبطريقة الدكتورة الفروع تجتمع بخط أسود.'],dec:['المعيّن','If / In case of / two types = ◇.'],guard:['كتابة الشروط','الشرط يتكتب على السهم بين [ ].'],act:['الأنشطة','كل فعل في الجملة = صندوق بزوايا دائرية فيه فعل.'],start:['البداية والنهاية','ابدئي بـ ● وانتهي بـ ◉.'],end:['البداية والنهاية','ابدئي بـ ● وانتهي بـ ◉.'],lane:['الحارات','two perspectives = حارات.'],dir:['اتجاه الأسهم','اسألي: مين الفاعل في الجملة؟ هو اللي يطلع منه السهم، والرد يرجع للي طلب.'],span:['عرض الإطار','الإطار يغطي كل الكائنات اللي ترسل وتستقبل داخله.'],lanek:['اختيار الحارة','النشاط ينحط في حارة الشخص اللي يسويه.'],one:['السهم لنفسه','السهم يرجع لنفس الكائن اللي يسوي الفحص.'],lguard:['صيغة الشروط','الشرط بين أقواس مربعة [ ] ويوصف الحالة، مثل [books<3].'],lname:['تسمية الرسائل والأنشطة','الرسالة اسم دالة مثل check(id)، والنشاط فعل مثل Fill order، مو شرط ولا جملة بين قوسين.']};
+function evalStep(l,i,se){const s=l.s[i],need=needs(l,se.t,i),bad=[],cats=[];
+if(s.t==='parts'){if(S.partsErr.length){bad.push(...[...new Set(S.partsErr)]);cats.push('parts')}return {bad,cats}}
+if(se.t!==s.t){bad.push('الأداة غلط: اخترتي «'+TN[se.t]+'».');cats.push(s.t)}
+else{
+if(need==='ft'&&!(fEq(se.f,s.f)&&se.to===s.to)){bad.push(l.w==='cl'?(fEq(se.to,s.f)&&se.f===s.to?'الاتجاه بالعكس.':'الكلاسات غلط.'):se.f===s.to&&se.to===s.f?(l.w==='st'?'الاتجاه بالعكس: من أي حالة إلى أي حالة؟':'الاتجاه بالعكس: مين اللي يطلب أو يرد؟'):(l.w==='st'?'الحالات غلط: من وين لوين ينتقل النظام؟':'الكائنات غلط: مين يرسل لمين في الجملة؟'));cats.push(l.w==='st'?'sdir':l.w==='cl'?'cdir':'dir')}
+if(need==='span'){const ix=k=>l.p.findIndex(p=>p.k===k),lo=Math.min(ix(se.f),ix(se.to)),hi=Math.max(ix(se.f),ix(se.to)),rl=Math.min(...s.rq.map(ix)),rh=Math.max(...s.rq.map(ix));if(lo>rl||hi<rh){bad.push('الإطار ضيق: لازم يغطي الكائنات اللي تشتغل داخله.');cats.push('span')}}
+if(need==='ft'&&s.ax&&se.f===s.f&&se.to===s.to&&se.ax!==s.ax){bad.push('مستطيل التنشيط غلط.');cats.push('actv')}
+if(need==='one'&&se.f!==s.f){bad.push(l.w==='cl'?'الكلاس غلط.':l.w==='st'?'الحالة غلط.':'الكائن غلط: مين اللي يسوي هذا لنفسه؟');cats.push(l.w==='st'?'sdir':l.w==='cl'?'cdir':'one')}
+if(need==='lane'&&s.lane&&se.lane!==s.lane){bad.push('الحارة غلط: مين اللي يسوي هذا الفعل؟');cats.push('lanek')}}
+if(s.o&&se.l!==s.ok){bad.push('الكتابة غلط: <bdi dir="ltr">'+(se.l||'—')+'</bdi> مو المناسبة هنا.');cats.push(l.w==='cl'?(/\d|\*/.test(s.ok)&&['inh','assoc','agg','compo'].includes(s.t)?'mult':s.t):/^\[/.test(s.ok)||['alt','loop','opt','else','guard'].includes(s.t)?'lguard':'lname')}
+return {bad,cats}}
+function desc(l,s){if(l.w==='cl'){const B=x=>'<bdi dir="ltr">'+x+'</bdi>',P=k=>KS(k).map(q=>B(PN(l,q))).join(' و ');if(s.t==='cls')return 'كلاس: '+B(s.ok);if(s.t==='abs')return P(s.f)+' يصير abstract';if(s.t==='attr')return 'خصائص '+P(s.f)+': '+B(s.ok);if(s.t==='op')return 'دوال '+P(s.f)+': '+B(s.ok);if(s.t==='inh')return 'وراثة ▷ من '+P(s.f)+' إلى الأب '+P(s.to);if(['assoc','agg','compo'].includes(s.t))return TN[s.t]+' من '+P(s.f)+' إلى '+P(s.to)+': '+B(s.ok);return TN[s.t]||s.t}if(l.w==='st'){const B=x=>'<bdi dir="ltr">'+x+'</bdi>',P=k=>B(PN(l,k));if(s.t==='state')return 'حالة: '+B(s.ok);if(s.t==='comp')return 'حالة كبيرة: '+B(s.ok);if(['ev','gu','evgu'].includes(s.t))return TN[s.t]+' من '+P(s.f)+' إلى '+P(s.to)+': '+B(s.ok);if(s.t==='sself')return 'سهم لنفس الحالة '+P(s.f)+': '+B(s.ok);if(s.t==='start')return '● بداية إلى '+P(s.f)+(s.ok?' وعليه '+B(s.ok):'');if(s.t==='end')return '◉ نهاية بعد '+P(s.f)+(s.ok?' وعليه '+B(s.ok):'');return TN[s.t]||s.t}const B=x=>'<bdi dir="ltr">'+x+'</bdi>',P=k=>B(PN(l,k));s=Object.assign({},s,{ok:s.ok&&B(s.ok)});
+const AX={start:' (ويبدأ مستطيل تنشيط)',keep:'',end:' (وينتهي مستطيل التنشيط)'};
+if(s.t==='parts')return 'المشاركين: '+l.p0.map(p=>(p.a?'Actor ':'Object ')+B(p.n)).join('، ');
+if(s.t==='msg')return 'سهم طلب متصل من '+P(s.f)+' إلى '+P(s.to)+': '+s.ok+(AX[s.ax]||'');
+if(s.t==='ret')return 'سهم رد متقطع من '+P(s.f)+' إلى '+P(s.to)+': '+s.ok+(AX[s.ax]||'');
+if(s.t==='self')return 'سهم لنفسه عند '+P(s.f)+': '+s.ok;
+if(['alt','loop','opt'].includes(s.t))return 'إطار '+s.t+' '+s.ok+' يغطي '+P(s.rq[0])+(s.rq.length>1?' لين '+P(s.rq[s.rq.length-1]):'');
+if(s.t==='else')return 'خط else: '+s.ok;if(s.t==='close')return 'سكّري الإطار هنا';if(s.t==='none')return 'ولا شي، هذا برا النظام';
+return TN[s.t]+(s.lane&&l.ln&&l.ln.length>1?' في حارة '+P(s.lane):'')+(s.ok?': '+s.ok:'')}
+function examResult(){
+const l=L[S.lv],res=l.s.map((s,i)=>({i,s,...evalStep(l,i,S.rec[i]||{})})),wrong=res.filter(r=>r.bad.length),ok=l.s.length-wrong.length,pct=Math.round(ok*100/l.s.length);
+S.sc+=ok*10;const st=pct>=90?3:pct>=70?2:1,nn=l.n;P.sc=S.sc;P.stars[nn]=Math.max(P.stars[nn]||0,st);P.done[nn]=true;P.best[nn]=Math.max(P.best[nn]||0,pct);P.cats[nn]=wrong.flatMap(r=>r.cats);P.resume=null;loadP(P);S.sc=P.sc;save();
+const tally={};wrong.forEach(r=>r.cats.forEach(c=>{const t=IDEA[c]||['أخرى',''];tally[t[0]]=tally[t[0]]||{n:0,idea:t[1]};tally[t[0]].n++}));
+const weak=Object.entries(tally).sort((a,b)=>b[1].n-a[1].n);
+const verdict=pct===100?'حلك صح 100%! ولا غلطة. مستواك ممتاز في هذا النوع.':pct>=80?'حلك قوي، بس فيه أغلاط بسيطة تنقص الدرجة.':pct>=50?'الفكرة العامة موجودة، بس فيه أغلاط لازم تنتبهين لها.':'تحتاجين مراجعة. ركّزي على نقاط الضعف تحت وجربي مرة ثانية.';
+let h=hdr()+'<div class="big pop"><h2 style="font-size:30px">تقييم حلك: '+l.n+'</h2><div class="stars">'+star(st)+'</div><p style="margin:4px 0;font-size:20px;font-weight:700">'+ok+' من '+l.s.length+' خطوة صح ('+pct+'%)</p><p style="margin:0">'+verdict+'</p></div>';
+h+='<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px"><button class="tool on" id="vh">رسمتي</button><button class="tool" id="vc">الحل الصحيح</button></div><div class="dg" id="dv" style="margin-top:6px">'+svg(true,true)+'</div>';
+if(weak.length)h+='<div class="lab" style="margin-top:16px">نقاط الضعف والفكرة اللي تحتاج تصحيح</div>'+weak.map(([t,v])=>'<div class="fb no" style="background:var(--penbg);color:var(--ink)"><b style="color:var(--pen)">'+t+'</b> <span style="color:var(--mut);font-size:13px">('+v.n+' '+(v.n>1?'أغلاط':'غلطة')+')</span><div>'+v.idea+'</div></div>').join('');
+if(wrong.length)h+='<div class="lab" style="margin-top:16px">أغلاطك خطوة بخطوة</div>'+wrong.map(r=>'<div class="fb no"><div style="direction:ltr;text-align:left;color:var(--ink);font-weight:400;font-size:14px">'+(r.i+1)+'. '+r.s.q+'</div><ul>'+r.bad.map(b=>'<li>'+b+'</li>').join('')+'</ul><div style="color:var(--ok);margin-top:4px">الصح: '+desc(l,r.s)+'</div><div style="color:var(--mut);font-weight:400;font-size:14px">'+r.s.h+'</div></div>').join('');
+else h+='<div class="fb ok">كل خطوة صحيحة 👏</div>';
+h+='<button class="main" id="rt">أعيد المرحلة</button>'+''+'<button id="mn" style="width:100%;margin-top:6px">رجوع للمراحل</button>';
+A.innerHTML=h;A.scrollIntoView({block:'start'});
+const vh=document.getElementById('vh'),vc=document.getElementById('vc'),dv=document.getElementById('dv');
+vh.onclick=()=>{dv.innerHTML=svg(true,true);vh.classList.add('on');vc.classList.remove('on')};
+vc.onclick=()=>{dv.innerHTML=svg(true);vc.classList.add('on');vh.classList.remove('on')};
+document.getElementById('rt').onclick=()=>start(S.lv);document.getElementById('mn').onclick=menu;
+
+}
+function over(){
+A.innerHTML=hdr()+'<div class="big"><h2 style="font-size:30px">خلصت القلوب!</h2><p>ولا يهمك، كل غلطة تعلّمك. جربي المرحلة من جديد.</p></div><button class="main" id="rt">أعيد المرحلة</button><button id="mn" style="width:100%;margin-top:8px">رجوع للمراحل</button>';
+document.getElementById('rt').onclick=()=>start(S.lv);document.getElementById('mn').onclick=menu;
+}
+function win(){
+const st=S.mis===0?3:S.mis<=2?2:1,nn=L[S.lv].n,pct=Math.round(Math.max(0,L[S.lv].s.length-S.mis)*100/L[S.lv].s.length);P.stars[nn]=Math.max(P.stars[nn]||0,st);P.done[nn]=true;P.best[nn]=Math.max(P.best[nn]||0,pct);P.cats[nn]=S.cats.slice();P.resume=null;P.sc=S.sc;loadP(P);save();
+A.innerHTML=hdr()+'<div class="big pop"><h2 style="font-size:30px">رسمتي '+L[S.lv].n+' كاملة!</h2><div class="stars">'+star(st)+'</div><p style="margin:0;font-size:20px;font-weight:700;color:'+pctCol(pct)+'">'+pct+'%</p><p style="margin:0">'+(S.mis===0?'بدون ولا غلطة!':'عدد الأغلاط: '+S.mis)+'</p></div><div class="dg">'+svg(true)+'</div><button class="main" id="go2">رجوع للمراحل</button>';
+document.getElementById('go2').onclick=menu;
+}
+{let q=null;try{q=JSON.parse(localStorage.getItem(KEY2)||'null')}catch(e){}if(!q&&DBL.cur&&DBL.p[DBL.cur])q=DBL.p[DBL.cur];loadP(q&&q.done?Object.assign(blankP(''),q):blankP(''));save();try{localStorage.removeItem(KEY)}catch(e){}}
+menu();
+let SM=null;
+(async()=>{let d=null;try{d=await claude.use('desktop')}catch(e){}const b=document.getElementById('inst');if(!d||d.fs||!d.install)return;
+let st=null;try{st=await d.install.state()}catch(e){}
+if(st==='available'){b.textContent='⬇ ثبّتيها كبرنامج';b.hidden=false;b.onclick=async()=>{try{await d.install.request()}catch(e){}try{const s2=await d.install.state();if(s2==='installed'){b.textContent='افتحي البرنامج';b.onclick=()=>{try{d.install.open&&d.install.open()}catch(e){}}}}catch(e){}}}
+else if(st==='installed'&&d.install.open){b.textContent='افتحي البرنامج';b.hidden=false;b.onclick=()=>{try{d.install.open()}catch(e){}}}})();
+
+const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return d.textContent};
+function ctx(){const l=L[S.lv];if(!A.querySelector('.q')&&!A.textContent.includes('تقييم'))return 'الطالبة في قائمة المراحل حاليًا.';
+const s=l.s[S.st]||{},se=S.sel||{};
+let c='المرحلة: '+l.n+' ('+(l.w==='seq'?'Sequence':'Activity')+'). وضع التصحيح: '+(S.mode==='exam'?'اختبار (التصحيح في النهاية)':'كل خطوة')+'.\n';
+if(A.textContent.includes('تقييم حلك')){c+='الطالبة خلّصت المرحلة وتشوف التقييم النهائي. أغلاطها:\n'+l.s.map((x,i)=>{const r=evalStep(l,i,S.rec[i]||{});return r.bad.length?('- خطوة '+(i+1)+' «'+x.q+'»: '+strip(r.bad.join(' / '))+' | الصح: '+strip(desc(l,x))):''}).filter(Boolean).join('\n');return c}
+c+='الخطوة '+(S.st+1)+' من '+l.s.length+'. الجملة: «'+s.q+'».\n';
+if(se.t)c+='اختيارها الحالي: الأداة '+(TN[se.t]||se.t)+(se.f?' من '+PN(l,se.f):'')+(se.to?' إلى '+PN(l,se.to):'')+(se.lane?' في حارة '+PN(l,se.lane):'')+(se.l?' والكتابة '+se.l:'')+'.\n';
+if(S.msg)c+='التصحيح اللي طلع لها: '+strip(S.msg)+'\n';
+c+=(S.ok?'هذي الخطوة انحلت صح، تقدر تشرح الجواب: ':'الجواب الصحيح (لا تقوله مباشرة إلا إذا طلبته صراحة، وجهها بالفكرة): ')+strip(s.t==='parts'?'المشاركين: '+(l.p0||[]).map(p=>(p.a?'Actor ':'Object ')+p.n).join('، '):desc(l,s))+'. الشرح: '+(s.h||'');
+return c}
+const RULES='أنت مدرّس ودود لطالبة سعودية تذاكر مخططات UML (Sequence و Activity) لمادة هندسة البرمجيات CS383. جاوب باللهجة السعودية، بإيجاز (٣ إلى ٧ جمل)، وبمثال صغير إذا يفيد. بدون Markdown ولا نجوم. اتبع أسلوب الدكتورة: في Sequence الطلب سهم متصل والرد سهم متقطع، alt للشروط (if/otherwise/two types) و loop للتكرار (each/every) و opt للاختياري (may)، والشرط بين [ ]، والكائن اسمه يبدأ بـ : والشخص Actor بدون :، ومستطيل التنشيط يبدأ عند استقبال طلب وينتهي مع آخر رد. في Activity: ● بداية و ◉ نهاية، والنشاط صندوق بزوايا دائرية، والمعيّن للشروط والشرط على السهم بين [ ]، والخط الأسود للـ Fork والـ Join، والدكتورة تجمع فروع المعيّن بخط أسود، وtwo perspectives تعني حارات (swimlanes). في State: ● للحالة الأولى، كل mode حالة، الضغط حدث بأقواس مثل turnOn()، والقيم والوقت شروط بين [ ] (والدكتورة أحيانًا تكتبها بدون أقواس مثل RT>UT)، و reaches or goes below تعني <=، والانتظار سهم لنفس الحالة، والـ mode اللي فيه خطوات حالة كبيرة لها ● داخلية، و anytime/malfunction سهم من حدودها، و◉ بس إذا يوقف نهائيًا. في Class: الاسم الرئيسي كلاس و with خصائصه بصيغة -name:String، والدوال +f(x:T):R، و types/categorized/either وراثة بمثلث فاضي عند الأب والأب abstract، و contains/consists of تكوين بمعيّن ممتلي عند الكل، و register والجزء يعيش لحاله تجميع بمعيّن فاضي، و has access/linked ارتباط عليه اسم، و at least one = 1..* و INF = 0..* و optional = 0..1 و each = 1.';
+let chat=[],qbusy=false;
+(async()=>{let sm=null;try{sm=await claude.use('sample')}catch(e){}SM=sm;if(!sm)return;
+const box=document.getElementById('askbox'),qa=document.getElementById('qa'),qt=document.getElementById('qt'),qs=document.getElementById('qs'),qer=document.getElementById('qer');box.hidden=false;
+const add=(cls,t)=>{const d=document.createElement('div');d.className=cls;d.textContent=t;qa.appendChild(d);return d};
+document.getElementById('qc').onclick=()=>{chat=[];qa.textContent=''};
+qs.onclick=async()=>{const q=qt.value.trim();if(!q){qer.textContent='اكتبي سؤالك أول.';return}if(qbusy)return;qer.textContent='';qbusy=true;qs.disabled=true;
+add('me',q);qt.value='';const out=add('ai','…');
+const msg={role:'user',content:RULES+'\n\nوين وصلت الطالبة الحين:\n'+ctx()+'\n\nسؤالها: '+q};
+try{const r=await sm([...chat.slice(-6),msg],{cache:false,onText:({text})=>{out.textContent=text}});out.textContent=r.text;chat.push({role:'user',content:'سؤالها: '+q},{role:'assistant',content:r.text})}
+catch(e){out.textContent=e&&e.code==='rate_limited'?'كثرت الأسئلة، انتظري شوي وجربي.':e&&e.code==='not_granted'?'ما انعطت صلاحية الأسئلة لهذي الصفحة.':'صار خطأ، جربي مرة ثانية.'}
+qbusy=false;qs.disabled=false};
+qt.addEventListener('input',()=>qer.textContent='')})();
+}
+</script>
+</body>
+</html>
